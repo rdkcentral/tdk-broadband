@@ -167,7 +167,7 @@ static void _print_stack_backtrace(void)
 
     int fd;
     const char* path = "/nvram/CMAgentSsp_backtrace";
-    fd = open(path, O_RDWR | O_CREAT);
+    fd = open(path, O_RDWR | O_CREAT, 0644);
     if (fd < 0)
     {
         fprintf(stderr, "failed to open backtrace file: %s", path);
