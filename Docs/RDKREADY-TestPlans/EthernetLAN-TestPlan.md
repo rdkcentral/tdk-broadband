@@ -6,15 +6,15 @@
 - Additional components: `iperf3` on the client and on the DUT (ETHLAN-010 to ETHLAN-024).
 - Other dependencies: `nmcli` (NetworkManager) on the client with sudo rights.
 
-**Client-connected port:** the client can be on any LAN port. `{i}` in this plan is `LAN_INTERFACE_NUMBER`, the `Device.Ethernet.Interface.` index of the port the client is connected to. Use it in every `Device.Ethernet.Interface.{i}` command.
+**Client-connected port:** the client can be on any LAN port. `{i}` in this plan is `LAN_PORT_Number`, the `Device.Ethernet.Interface.` index of the port the client is connected to. Use it in every `Device.Ethernet.Interface.{i}` command.
 
 ### New Test Bed Configuration Variables
 
 | Variable name | Description / purpose | Value or source |
 |---|---|---|
-| `ETHERNET_INTERFACE` | Ethernet NIC of the LAN client. All client pings and checks are bound to it with `-I $ETHERNET_INTERFACE`, because the client may have other connections. | Populated by user (for example `enx5ce931bd191b`) |
+| `LAN_INTERFACE` | Ethernet NIC of the LAN client. All client pings and checks are bound to it with `-I $LAN_INTERFACE`, because the client may have other connections. | Populated by user (for example `enx5ce931bd191b`) |
 | `LAN_PORT_NAME` | Kernel name of the DUT LAN port the client is connected to. Used for the speed and duplex checks in `/sys/class/net/$LAN_PORT_NAME/`. | Populated by user (for example `lan1`) |
-| `LAN_INTERFACE_NUMBER` | `Device.Ethernet.Interface.` index of the port the client is connected to. This is the `{i}` used in the plan. | Populated by user (for example `2`) |
+| `LAN_PORT_Number` | `Device.Ethernet.Interface.` index of the port the client is connected to. This is the `{i}` used in the plan. | Populated by user (for example `2`) |
 
 ## Test Case Count Summary
 
@@ -62,7 +62,7 @@ LAN_GATEWAY_IP=<value from Step 1>
 
 ## Step 3
 
-Client: Fetch the client IP using the already defined function `get_lan_ip_address` (interface `$ETHERNET_INTERFACE`). Store the value after `OUTPUT:` as `CLIENT_IP`.
+Client: Fetch the client IP using the already defined function `get_lan_ip_address` (interface `$LAN_INTERFACE`). Store the value after `OUTPUT:` as `CLIENT_IP`.
 
 ```
 get_lan_ip_address
@@ -89,7 +89,7 @@ dmcli eRT getv Device.Ethernet.Interface.{i}.Enable
 Client: Ping the gateway on the Ethernet interface. Result should be 0% packet loss.
 
 ```
-ping -I $ETHERNET_INTERFACE -c 3 $LAN_GATEWAY_IP
+ping -I $LAN_INTERFACE -c 3 $LAN_GATEWAY_IP
 ```
 
 ## Step 7
@@ -113,7 +113,7 @@ dmcli eRT getv Device.Ethernet.Interface.{i}.Enable
 Client: Ping the gateway. Result should be 100% packet loss.
 
 ```
-ping -I $ETHERNET_INTERFACE -c 3 $LAN_GATEWAY_IP
+ping -I $LAN_INTERFACE -c 3 $LAN_GATEWAY_IP
 ```
 
 ## Step 10
@@ -137,7 +137,7 @@ dmcli eRT getv Device.Ethernet.Interface.{i}.Enable
 Client: Ping the gateway. Result should be 0% packet loss (retry after about 10 s if needed).
 
 ```
-ping -I $ETHERNET_INTERFACE -c 3 $LAN_GATEWAY_IP
+ping -I $LAN_INTERFACE -c 3 $LAN_GATEWAY_IP
 ```
 
 # Expected Results
@@ -189,7 +189,7 @@ LAN_GATEWAY_IP=<value from Step 1>
 
 ## Step 3
 
-Client: Fetch the client IP using the already defined function `get_lan_ip_address` (interface `$ETHERNET_INTERFACE`). Store the value after `OUTPUT:` as `CLIENT_IP`.
+Client: Fetch the client IP using the already defined function `get_lan_ip_address` (interface `$LAN_INTERFACE`). Store the value after `OUTPUT:` as `CLIENT_IP`.
 
 ```
 get_lan_ip_address
@@ -232,7 +232,7 @@ ping -c 3 google.com
 Client: Check the internet ping from the client. It should succeed with 0% packet loss.
 
 ```
-ping -I $ETHERNET_INTERFACE -c 3 google.com | grep "0% packet loss"
+ping -I $LAN_INTERFACE -c 3 google.com | grep "0% packet loss"
 ```
 
 ## Step 9
@@ -249,7 +249,7 @@ dmcli eRT getv Device.Ethernet.Interface.{i}.Enable
 Client: Check the internet ping from the client. It should fail with 100% packet loss.
 
 ```
-ping -I $ETHERNET_INTERFACE -c 3 google.com | grep "100% packet loss"
+ping -I $LAN_INTERFACE -c 3 google.com | grep "100% packet loss"
 ```
 
 ## Step 11
@@ -315,7 +315,7 @@ LAN_GATEWAY_IP=<value from Step 1>
 
 ## Step 3
 
-Client: Fetch the client IP using the already defined function `get_lan_ip_address` (interface `$ETHERNET_INTERFACE`). Store the value after `OUTPUT:` as `CLIENT_IP`.
+Client: Fetch the client IP using the already defined function `get_lan_ip_address` (interface `$LAN_INTERFACE`). Store the value after `OUTPUT:` as `CLIENT_IP`.
 
 ```
 get_lan_ip_address
@@ -359,7 +359,7 @@ dmcli eRT getv Device.Ethernet.Interface.{i}.Status
 Client: Gateway ping should succeed with 0% packet loss.
 
 ```
-ping -I $ETHERNET_INTERFACE -c 3 $LAN_GATEWAY_IP
+ping -I $LAN_INTERFACE -c 3 $LAN_GATEWAY_IP
 ```
 
 ## Step 9
@@ -384,7 +384,7 @@ dmcli eRT getv Device.Ethernet.Interface.{i}.Status
 Client: Gateway ping should fail with 100% packet loss.
 
 ```
-ping -I $ETHERNET_INTERFACE -c 3 $LAN_GATEWAY_IP
+ping -I $LAN_INTERFACE -c 3 $LAN_GATEWAY_IP
 ```
 
 ## Step 12
@@ -442,7 +442,7 @@ LAN_GATEWAY_IP=<value from Step 1>
 
 ## Step 3
 
-Client: Fetch the client IP using the already defined function `get_lan_ip_address` (interface `$ETHERNET_INTERFACE`). Store the value after `OUTPUT:` as `CLIENT_IP`.
+Client: Fetch the client IP using the already defined function `get_lan_ip_address` (interface `$LAN_INTERFACE`). Store the value after `OUTPUT:` as `CLIENT_IP`.
 
 ```
 get_lan_ip_address
@@ -526,7 +526,7 @@ dmcli eRT getv Device.Ethernet.Interface.{i}.LastChange
 Client: Gateway ping should succeed after the `LastChange` reset.
 
 ```
-ping -I $ETHERNET_INTERFACE -c 3 $LAN_GATEWAY_IP
+ping -I $LAN_INTERFACE -c 3 $LAN_GATEWAY_IP
 ```
 
 # Expected Results
@@ -576,7 +576,7 @@ LAN_GATEWAY_IP=<value from Step 1>
 
 ## Step 3
 
-Client: Fetch the client IP using the already defined function `get_lan_ip_address` (interface `$ETHERNET_INTERFACE`). Store the value after `OUTPUT:` as `CLIENT_IP`.
+Client: Fetch the client IP using the already defined function `get_lan_ip_address` (interface `$LAN_INTERFACE`). Store the value after `OUTPUT:` as `CLIENT_IP`.
 
 ```
 get_lan_ip_address
@@ -619,7 +619,7 @@ dmcli eRT getv Device.Ethernet.Interface.{i}.CurrentBitRate
 Client: Gateway ping should succeed with 0% packet loss.
 
 ```
-ping -I $ETHERNET_INTERFACE -c 3 $LAN_GATEWAY_IP
+ping -I $LAN_INTERFACE -c 3 $LAN_GATEWAY_IP
 ```
 
 ## Step 9
@@ -659,7 +659,7 @@ dmcli eRT getv Device.Ethernet.Interface.{i}.CurrentBitRate
 Client: Gateway ping should succeed with 0% packet loss.
 
 ```
-ping -I $ETHERNET_INTERFACE -c 3 $LAN_GATEWAY_IP
+ping -I $LAN_INTERFACE -c 3 $LAN_GATEWAY_IP
 ```
 
 # Expected Results
@@ -708,7 +708,7 @@ LAN_GATEWAY_IP=<value from Step 1>
 
 ## Step 3
 
-Client: Fetch the client IP using the already defined function `get_lan_ip_address` (interface `$ETHERNET_INTERFACE`). Store the value after `OUTPUT:` as `CLIENT_IP`.
+Client: Fetch the client IP using the already defined function `get_lan_ip_address` (interface `$LAN_INTERFACE`). Store the value after `OUTPUT:` as `CLIENT_IP`.
 
 ```
 get_lan_ip_address
@@ -732,7 +732,7 @@ dmcli eRT getv Device.Ethernet.Interface.{i}.Status
 
 ## Step 6
 
-Client: Fetch the MAC address of the client Ethernet interface using the already defined function `get_lan_mac` (interface `$ETHERNET_INTERFACE`). Store the value after `OUTPUT:` as `CLIENT_MAC`.
+Client: Fetch the MAC address of the client Ethernet interface using the already defined function `get_lan_mac` (interface `$LAN_INTERFACE`). Store the value after `OUTPUT:` as `CLIENT_MAC`.
 
 ```
 get_lan_mac
@@ -743,7 +743,7 @@ get_lan_mac
 Client: Gateway ping should succeed with 0% packet loss.
 
 ```
-ping -I $ETHERNET_INTERFACE -c 3 $LAN_GATEWAY_IP
+ping -I $LAN_INTERFACE -c 3 $LAN_GATEWAY_IP
 ```
 
 ## Step 8
@@ -803,7 +803,7 @@ LAN_GATEWAY_IP=<value from Step 1>
 
 ## Step 3
 
-Client: Fetch the client IP using the already defined function `get_lan_ip_address` (interface `$ETHERNET_INTERFACE`). Store the value after `OUTPUT:` as `CLIENT_IP`.
+Client: Fetch the client IP using the already defined function `get_lan_ip_address` (interface `$LAN_INTERFACE`). Store the value after `OUTPUT:` as `CLIENT_IP`.
 
 ```
 get_lan_ip_address
@@ -846,7 +846,7 @@ dmcli eRT getv Device.Ethernet.Interface.{i}.CurrentBitRate
 Client: Gateway ping should succeed with 0% packet loss.
 
 ```
-ping -I $ETHERNET_INTERFACE -c 3 $LAN_GATEWAY_IP
+ping -I $LAN_INTERFACE -c 3 $LAN_GATEWAY_IP
 ```
 
 ## Step 9
@@ -854,7 +854,7 @@ ping -I $ETHERNET_INTERFACE -c 3 $LAN_GATEWAY_IP
 Client: Internet ping should succeed with 0% packet loss.
 
 ```
-ping -I $ETHERNET_INTERFACE -c 3 google.com
+ping -I $LAN_INTERFACE -c 3 google.com
 ```
 
 ## Step 10
@@ -887,7 +887,7 @@ dmcli eRT getv Device.Ethernet.Interface.{i}.CurrentBitRate
 Client: Gateway ping should fail with 100% packet loss.
 
 ```
-ping -I $ETHERNET_INTERFACE -c 3 $LAN_GATEWAY_IP
+ping -I $LAN_INTERFACE -c 3 $LAN_GATEWAY_IP
 ```
 
 ## Step 14
@@ -895,7 +895,7 @@ ping -I $ETHERNET_INTERFACE -c 3 $LAN_GATEWAY_IP
 Client: Internet ping should fail with 100% packet loss.
 
 ```
-ping -I $ETHERNET_INTERFACE -c 3 google.com
+ping -I $LAN_INTERFACE -c 3 google.com
 ```
 
 ## Step 15
@@ -927,7 +927,7 @@ dmcli eRT getv Device.Ethernet.Interface.{i}.CurrentBitRate
 Client: Gateway ping should succeed with 0% packet loss.
 
 ```
-ping -I $ETHERNET_INTERFACE -c 3 $LAN_GATEWAY_IP
+ping -I $LAN_INTERFACE -c 3 $LAN_GATEWAY_IP
 ```
 
 ## Step 19
@@ -935,7 +935,7 @@ ping -I $ETHERNET_INTERFACE -c 3 $LAN_GATEWAY_IP
 Client: Internet ping should succeed with 0% packet loss.
 
 ```
-ping -I $ETHERNET_INTERFACE -c 3 google.com
+ping -I $LAN_INTERFACE -c 3 google.com
 ```
 
 # Expected Results
@@ -984,7 +984,7 @@ LAN_GATEWAY_IP=<value from Step 1>
 
 ## Step 3
 
-Client: Fetch the client IP using the already defined function `get_lan_ip_address` (interface `$ETHERNET_INTERFACE`). Store the value after `OUTPUT:` as `CLIENT_IP`.
+Client: Fetch the client IP using the already defined function `get_lan_ip_address` (interface `$LAN_INTERFACE`). Store the value after `OUTPUT:` as `CLIENT_IP`.
 
 ```
 get_lan_ip_address
@@ -1019,7 +1019,7 @@ dmcli eRT getv Device.Ethernet.Interface.{i}.Status
 Client: Gateway ping should succeed with 0% packet loss.
 
 ```
-ping -I $ETHERNET_INTERFACE -c 3 $LAN_GATEWAY_IP | grep "0% packet loss"
+ping -I $LAN_INTERFACE -c 3 $LAN_GATEWAY_IP | grep "0% packet loss"
 ```
 
 ## Step 8
@@ -1027,7 +1027,7 @@ ping -I $ETHERNET_INTERFACE -c 3 $LAN_GATEWAY_IP | grep "0% packet loss"
 Client: Internet ping should succeed with 0% packet loss.
 
 ```
-ping -I $ETHERNET_INTERFACE -c 3 google.com | grep "0% packet loss"
+ping -I $LAN_INTERFACE -c 3 google.com | grep "0% packet loss"
 ```
 
 # Expected Results
@@ -1075,7 +1075,7 @@ LAN_GATEWAY_IP=<value from Step 1>
 
 ## Step 3
 
-Client: Fetch the client IP using the already defined function `get_lan_ip_address` (interface `$ETHERNET_INTERFACE`). Store the value after `OUTPUT:` as `CLIENT_IP`.
+Client: Fetch the client IP using the already defined function `get_lan_ip_address` (interface `$LAN_INTERFACE`). Store the value after `OUTPUT:` as `CLIENT_IP`.
 
 ```
 get_lan_ip_address
@@ -1110,7 +1110,7 @@ dmcli eRT getv Device.Ethernet.Interface.{i}.Status
 Client: Gateway ping should succeed with 0% packet loss.
 
 ```
-ping -I $ETHERNET_INTERFACE -c 3 $LAN_GATEWAY_IP | grep "0% packet loss"
+ping -I $LAN_INTERFACE -c 3 $LAN_GATEWAY_IP | grep "0% packet loss"
 ```
 
 ## Step 8
@@ -1118,7 +1118,7 @@ ping -I $ETHERNET_INTERFACE -c 3 $LAN_GATEWAY_IP | grep "0% packet loss"
 Client: Internet ping should succeed with 0% packet loss.
 
 ```
-ping -I $ETHERNET_INTERFACE -c 3 google.com | grep "0% packet loss"
+ping -I $LAN_INTERFACE -c 3 google.com | grep "0% packet loss"
 ```
 
 # Expected Results
@@ -1163,7 +1163,7 @@ Verify that with the client limited to 10 Mbps Half, the DUT follows (`CurrentBi
 
 1. DUT is fully booted and the client is connected to the client-connected port (`Device.Ethernet.Interface.{i}`).
 2. The iperf3 server is running on the DUT by default.
-3. The test bed variables `ETHERNET_INTERFACE`, `LAN_PORT_NAME` and `LAN_INTERFACE_NUMBER` are set, and `LAN_GATEWAY_IP`, `CLIENT_IP` and `CONNECTION_NAME` are fetched in the test steps.
+3. The test bed variables `LAN_INTERFACE`, `LAN_PORT_NAME` and `LAN_PORT_Number` are set, and `LAN_GATEWAY_IP`, `CLIENT_IP` and `CONNECTION_NAME` are fetched in the test steps.
 
 # Test Steps
 
@@ -1185,7 +1185,7 @@ LAN_GATEWAY_IP=<value from Step 1>
 
 ## Step 3
 
-Client: Fetch the client IP using the already defined function `get_lan_ip_address` (interface `$ETHERNET_INTERFACE`). Store the value after `OUTPUT:` as `CLIENT_IP`.
+Client: Fetch the client IP using the already defined function `get_lan_ip_address` (interface `$LAN_INTERFACE`). Store the value after `OUTPUT:` as `CLIENT_IP`.
 
 ```
 get_lan_ip_address
@@ -1204,7 +1204,7 @@ echo "$CLIENT_IP $LAN_GATEWAY_IP"
 Client: Get the NetworkManager connection name of the Ethernet interface and store it as `CONNECTION_NAME`.
 
 ```
-CONNECTION_NAME=$(nmcli -t -f NAME,DEVICE connection show --active | grep ":$ETHERNET_INTERFACE$" | cut -d: -f1)
+CONNECTION_NAME=$(nmcli -t -f NAME,DEVICE connection show --active | grep ":$LAN_INTERFACE$" | cut -d: -f1)
 echo "$CONNECTION_NAME"
 ```
 
@@ -1230,7 +1230,7 @@ sudo nmcli connection up "$CONNECTION_NAME"
 Client: Check the link. It should show `10` and `half` (repeat for up to 15 seconds).
 
 ```
-cat /sys/class/net/$ETHERNET_INTERFACE/speed; cat /sys/class/net/$ETHERNET_INTERFACE/duplex
+cat /sys/class/net/$LAN_INTERFACE/speed; cat /sys/class/net/$LAN_INTERFACE/duplex
 ```
 
 ## Step 9
@@ -1271,7 +1271,7 @@ sudo nmcli connection up "$CONNECTION_NAME"
 Client: Check the speed. It should be the same as S1 (repeat for up to 15 seconds).
 
 ```
-cat /sys/class/net/$ETHERNET_INTERFACE/speed
+cat /sys/class/net/$LAN_INTERFACE/speed
 ```
 
 ## Step 14
@@ -1307,7 +1307,7 @@ Verify that with the client limited to 10 Mbps Half, the DUT follows (`CurrentBi
 
 1. DUT is fully booted and the client is connected to the client-connected port (`Device.Ethernet.Interface.{i}`).
 2. The iperf3 server is running on the DUT by default.
-3. The test bed variables `ETHERNET_INTERFACE`, `LAN_PORT_NAME` and `LAN_INTERFACE_NUMBER` are set, and `LAN_GATEWAY_IP`, `CLIENT_IP` and `CONNECTION_NAME` are fetched in the test steps.
+3. The test bed variables `LAN_INTERFACE`, `LAN_PORT_NAME` and `LAN_PORT_Number` are set, and `LAN_GATEWAY_IP`, `CLIENT_IP` and `CONNECTION_NAME` are fetched in the test steps.
 
 # Test Steps
 
@@ -1329,7 +1329,7 @@ LAN_GATEWAY_IP=<value from Step 1>
 
 ## Step 3
 
-Client: Fetch the client IP using the already defined function `get_lan_ip_address` (interface `$ETHERNET_INTERFACE`). Store the value after `OUTPUT:` as `CLIENT_IP`.
+Client: Fetch the client IP using the already defined function `get_lan_ip_address` (interface `$LAN_INTERFACE`). Store the value after `OUTPUT:` as `CLIENT_IP`.
 
 ```
 get_lan_ip_address
@@ -1348,7 +1348,7 @@ echo "$CLIENT_IP $LAN_GATEWAY_IP"
 Client: Get the NetworkManager connection name of the Ethernet interface and store it as `CONNECTION_NAME`.
 
 ```
-CONNECTION_NAME=$(nmcli -t -f NAME,DEVICE connection show --active | grep ":$ETHERNET_INTERFACE$" | cut -d: -f1)
+CONNECTION_NAME=$(nmcli -t -f NAME,DEVICE connection show --active | grep ":$LAN_INTERFACE$" | cut -d: -f1)
 echo "$CONNECTION_NAME"
 ```
 
@@ -1374,7 +1374,7 @@ sudo nmcli connection up "$CONNECTION_NAME"
 Client: Check the link. It should show `10` and `half` (repeat for up to 15 seconds).
 
 ```
-cat /sys/class/net/$ETHERNET_INTERFACE/speed; cat /sys/class/net/$ETHERNET_INTERFACE/duplex
+cat /sys/class/net/$LAN_INTERFACE/speed; cat /sys/class/net/$LAN_INTERFACE/duplex
 ```
 
 ## Step 9
@@ -1415,7 +1415,7 @@ sudo nmcli connection up "$CONNECTION_NAME"
 Client: Check the speed. It should be the same as S1 (repeat for up to 15 seconds).
 
 ```
-cat /sys/class/net/$ETHERNET_INTERFACE/speed
+cat /sys/class/net/$LAN_INTERFACE/speed
 ```
 
 ## Step 14
@@ -1451,7 +1451,7 @@ Verify that with the client limited to 10 Mbps Half, the DUT follows (`CurrentBi
 
 1. DUT is fully booted and the client is connected to the client-connected port (`Device.Ethernet.Interface.{i}`).
 2. The iperf3 server is running on the DUT by default.
-3. The test bed variables `ETHERNET_INTERFACE`, `LAN_PORT_NAME` and `LAN_INTERFACE_NUMBER` are set, and `LAN_GATEWAY_IP`, `CLIENT_IP` and `CONNECTION_NAME` are fetched in the test steps.
+3. The test bed variables `LAN_INTERFACE`, `LAN_PORT_NAME` and `LAN_PORT_Number` are set, and `LAN_GATEWAY_IP`, `CLIENT_IP` and `CONNECTION_NAME` are fetched in the test steps.
 
 # Test Steps
 
@@ -1473,7 +1473,7 @@ LAN_GATEWAY_IP=<value from Step 1>
 
 ## Step 3
 
-Client: Fetch the client IP using the already defined function `get_lan_ip_address` (interface `$ETHERNET_INTERFACE`). Store the value after `OUTPUT:` as `CLIENT_IP`.
+Client: Fetch the client IP using the already defined function `get_lan_ip_address` (interface `$LAN_INTERFACE`). Store the value after `OUTPUT:` as `CLIENT_IP`.
 
 ```
 get_lan_ip_address
@@ -1492,7 +1492,7 @@ echo "$CLIENT_IP $LAN_GATEWAY_IP"
 Client: Get the NetworkManager connection name of the Ethernet interface and store it as `CONNECTION_NAME`.
 
 ```
-CONNECTION_NAME=$(nmcli -t -f NAME,DEVICE connection show --active | grep ":$ETHERNET_INTERFACE$" | cut -d: -f1)
+CONNECTION_NAME=$(nmcli -t -f NAME,DEVICE connection show --active | grep ":$LAN_INTERFACE$" | cut -d: -f1)
 echo "$CONNECTION_NAME"
 ```
 
@@ -1518,7 +1518,7 @@ sudo nmcli connection up "$CONNECTION_NAME"
 Client: Check the link. It should show `10` and `half` (repeat for up to 15 seconds).
 
 ```
-cat /sys/class/net/$ETHERNET_INTERFACE/speed; cat /sys/class/net/$ETHERNET_INTERFACE/duplex
+cat /sys/class/net/$LAN_INTERFACE/speed; cat /sys/class/net/$LAN_INTERFACE/duplex
 ```
 
 ## Step 9
@@ -1559,7 +1559,7 @@ sudo nmcli connection up "$CONNECTION_NAME"
 Client: Check the speed. It should be the same as S1 (repeat for up to 15 seconds).
 
 ```
-cat /sys/class/net/$ETHERNET_INTERFACE/speed
+cat /sys/class/net/$LAN_INTERFACE/speed
 ```
 
 ## Step 14
@@ -1595,7 +1595,7 @@ Verify that with the client limited to 10 Mbps Full, the DUT follows (`CurrentBi
 
 1. DUT is fully booted and the client is connected to the client-connected port (`Device.Ethernet.Interface.{i}`).
 2. The iperf3 server is running on the DUT by default.
-3. The test bed variables `ETHERNET_INTERFACE`, `LAN_PORT_NAME` and `LAN_INTERFACE_NUMBER` are set, and `LAN_GATEWAY_IP`, `CLIENT_IP` and `CONNECTION_NAME` are fetched in the test steps.
+3. The test bed variables `LAN_INTERFACE`, `LAN_PORT_NAME` and `LAN_PORT_Number` are set, and `LAN_GATEWAY_IP`, `CLIENT_IP` and `CONNECTION_NAME` are fetched in the test steps.
 
 # Test Steps
 
@@ -1617,7 +1617,7 @@ LAN_GATEWAY_IP=<value from Step 1>
 
 ## Step 3
 
-Client: Fetch the client IP using the already defined function `get_lan_ip_address` (interface `$ETHERNET_INTERFACE`). Store the value after `OUTPUT:` as `CLIENT_IP`.
+Client: Fetch the client IP using the already defined function `get_lan_ip_address` (interface `$LAN_INTERFACE`). Store the value after `OUTPUT:` as `CLIENT_IP`.
 
 ```
 get_lan_ip_address
@@ -1636,7 +1636,7 @@ echo "$CLIENT_IP $LAN_GATEWAY_IP"
 Client: Get the NetworkManager connection name of the Ethernet interface and store it as `CONNECTION_NAME`.
 
 ```
-CONNECTION_NAME=$(nmcli -t -f NAME,DEVICE connection show --active | grep ":$ETHERNET_INTERFACE$" | cut -d: -f1)
+CONNECTION_NAME=$(nmcli -t -f NAME,DEVICE connection show --active | grep ":$LAN_INTERFACE$" | cut -d: -f1)
 echo "$CONNECTION_NAME"
 ```
 
@@ -1662,7 +1662,7 @@ sudo nmcli connection up "$CONNECTION_NAME"
 Client: Check the link. It should show `10` and `full` (repeat for up to 15 seconds).
 
 ```
-cat /sys/class/net/$ETHERNET_INTERFACE/speed; cat /sys/class/net/$ETHERNET_INTERFACE/duplex
+cat /sys/class/net/$LAN_INTERFACE/speed; cat /sys/class/net/$LAN_INTERFACE/duplex
 ```
 
 ## Step 9
@@ -1703,7 +1703,7 @@ sudo nmcli connection up "$CONNECTION_NAME"
 Client: Check the speed. It should be the same as S1 (repeat for up to 15 seconds).
 
 ```
-cat /sys/class/net/$ETHERNET_INTERFACE/speed
+cat /sys/class/net/$LAN_INTERFACE/speed
 ```
 
 ## Step 14
@@ -1739,7 +1739,7 @@ Verify that with the client limited to 10 Mbps Full, the DUT follows (`CurrentBi
 
 1. DUT is fully booted and the client is connected to the client-connected port (`Device.Ethernet.Interface.{i}`).
 2. The iperf3 server is running on the DUT by default.
-3. The test bed variables `ETHERNET_INTERFACE`, `LAN_PORT_NAME` and `LAN_INTERFACE_NUMBER` are set, and `LAN_GATEWAY_IP`, `CLIENT_IP` and `CONNECTION_NAME` are fetched in the test steps.
+3. The test bed variables `LAN_INTERFACE`, `LAN_PORT_NAME` and `LAN_PORT_Number` are set, and `LAN_GATEWAY_IP`, `CLIENT_IP` and `CONNECTION_NAME` are fetched in the test steps.
 
 # Test Steps
 
@@ -1761,7 +1761,7 @@ LAN_GATEWAY_IP=<value from Step 1>
 
 ## Step 3
 
-Client: Fetch the client IP using the already defined function `get_lan_ip_address` (interface `$ETHERNET_INTERFACE`). Store the value after `OUTPUT:` as `CLIENT_IP`.
+Client: Fetch the client IP using the already defined function `get_lan_ip_address` (interface `$LAN_INTERFACE`). Store the value after `OUTPUT:` as `CLIENT_IP`.
 
 ```
 get_lan_ip_address
@@ -1780,7 +1780,7 @@ echo "$CLIENT_IP $LAN_GATEWAY_IP"
 Client: Get the NetworkManager connection name of the Ethernet interface and store it as `CONNECTION_NAME`.
 
 ```
-CONNECTION_NAME=$(nmcli -t -f NAME,DEVICE connection show --active | grep ":$ETHERNET_INTERFACE$" | cut -d: -f1)
+CONNECTION_NAME=$(nmcli -t -f NAME,DEVICE connection show --active | grep ":$LAN_INTERFACE$" | cut -d: -f1)
 echo "$CONNECTION_NAME"
 ```
 
@@ -1806,7 +1806,7 @@ sudo nmcli connection up "$CONNECTION_NAME"
 Client: Check the link. It should show `10` and `full` (repeat for up to 15 seconds).
 
 ```
-cat /sys/class/net/$ETHERNET_INTERFACE/speed; cat /sys/class/net/$ETHERNET_INTERFACE/duplex
+cat /sys/class/net/$LAN_INTERFACE/speed; cat /sys/class/net/$LAN_INTERFACE/duplex
 ```
 
 ## Step 9
@@ -1847,7 +1847,7 @@ sudo nmcli connection up "$CONNECTION_NAME"
 Client: Check the speed. It should be the same as S1 (repeat for up to 15 seconds).
 
 ```
-cat /sys/class/net/$ETHERNET_INTERFACE/speed
+cat /sys/class/net/$LAN_INTERFACE/speed
 ```
 
 ## Step 14
@@ -1883,7 +1883,7 @@ Verify that with the client limited to 10 Mbps Full, the DUT follows (`CurrentBi
 
 1. DUT is fully booted and the client is connected to the client-connected port (`Device.Ethernet.Interface.{i}`).
 2. The iperf3 server is running on the DUT by default.
-3. The test bed variables `ETHERNET_INTERFACE`, `LAN_PORT_NAME` and `LAN_INTERFACE_NUMBER` are set, and `LAN_GATEWAY_IP`, `CLIENT_IP` and `CONNECTION_NAME` are fetched in the test steps.
+3. The test bed variables `LAN_INTERFACE`, `LAN_PORT_NAME` and `LAN_PORT_Number` are set, and `LAN_GATEWAY_IP`, `CLIENT_IP` and `CONNECTION_NAME` are fetched in the test steps.
 
 # Test Steps
 
@@ -1905,7 +1905,7 @@ LAN_GATEWAY_IP=<value from Step 1>
 
 ## Step 3
 
-Client: Fetch the client IP using the already defined function `get_lan_ip_address` (interface `$ETHERNET_INTERFACE`). Store the value after `OUTPUT:` as `CLIENT_IP`.
+Client: Fetch the client IP using the already defined function `get_lan_ip_address` (interface `$LAN_INTERFACE`). Store the value after `OUTPUT:` as `CLIENT_IP`.
 
 ```
 get_lan_ip_address
@@ -1924,7 +1924,7 @@ echo "$CLIENT_IP $LAN_GATEWAY_IP"
 Client: Get the NetworkManager connection name of the Ethernet interface and store it as `CONNECTION_NAME`.
 
 ```
-CONNECTION_NAME=$(nmcli -t -f NAME,DEVICE connection show --active | grep ":$ETHERNET_INTERFACE$" | cut -d: -f1)
+CONNECTION_NAME=$(nmcli -t -f NAME,DEVICE connection show --active | grep ":$LAN_INTERFACE$" | cut -d: -f1)
 echo "$CONNECTION_NAME"
 ```
 
@@ -1950,7 +1950,7 @@ sudo nmcli connection up "$CONNECTION_NAME"
 Client: Check the link. It should show `10` and `full` (repeat for up to 15 seconds).
 
 ```
-cat /sys/class/net/$ETHERNET_INTERFACE/speed; cat /sys/class/net/$ETHERNET_INTERFACE/duplex
+cat /sys/class/net/$LAN_INTERFACE/speed; cat /sys/class/net/$LAN_INTERFACE/duplex
 ```
 
 ## Step 9
@@ -1991,7 +1991,7 @@ sudo nmcli connection up "$CONNECTION_NAME"
 Client: Check the speed. It should be the same as S1 (repeat for up to 15 seconds).
 
 ```
-cat /sys/class/net/$ETHERNET_INTERFACE/speed
+cat /sys/class/net/$LAN_INTERFACE/speed
 ```
 
 ## Step 14
@@ -2027,7 +2027,7 @@ Verify that with the client limited to 100 Mbps Half, the DUT follows (`CurrentB
 
 1. DUT is fully booted and the client is connected to the client-connected port (`Device.Ethernet.Interface.{i}`).
 2. The iperf3 server is running on the DUT by default.
-3. The test bed variables `ETHERNET_INTERFACE`, `LAN_PORT_NAME` and `LAN_INTERFACE_NUMBER` are set, and `LAN_GATEWAY_IP`, `CLIENT_IP` and `CONNECTION_NAME` are fetched in the test steps.
+3. The test bed variables `LAN_INTERFACE`, `LAN_PORT_NAME` and `LAN_PORT_Number` are set, and `LAN_GATEWAY_IP`, `CLIENT_IP` and `CONNECTION_NAME` are fetched in the test steps.
 
 # Test Steps
 
@@ -2049,7 +2049,7 @@ LAN_GATEWAY_IP=<value from Step 1>
 
 ## Step 3
 
-Client: Fetch the client IP using the already defined function `get_lan_ip_address` (interface `$ETHERNET_INTERFACE`). Store the value after `OUTPUT:` as `CLIENT_IP`.
+Client: Fetch the client IP using the already defined function `get_lan_ip_address` (interface `$LAN_INTERFACE`). Store the value after `OUTPUT:` as `CLIENT_IP`.
 
 ```
 get_lan_ip_address
@@ -2068,7 +2068,7 @@ echo "$CLIENT_IP $LAN_GATEWAY_IP"
 Client: Get the NetworkManager connection name of the Ethernet interface and store it as `CONNECTION_NAME`.
 
 ```
-CONNECTION_NAME=$(nmcli -t -f NAME,DEVICE connection show --active | grep ":$ETHERNET_INTERFACE$" | cut -d: -f1)
+CONNECTION_NAME=$(nmcli -t -f NAME,DEVICE connection show --active | grep ":$LAN_INTERFACE$" | cut -d: -f1)
 echo "$CONNECTION_NAME"
 ```
 
@@ -2094,7 +2094,7 @@ sudo nmcli connection up "$CONNECTION_NAME"
 Client: Check the link. It should show `100` and `half` (repeat for up to 15 seconds).
 
 ```
-cat /sys/class/net/$ETHERNET_INTERFACE/speed; cat /sys/class/net/$ETHERNET_INTERFACE/duplex
+cat /sys/class/net/$LAN_INTERFACE/speed; cat /sys/class/net/$LAN_INTERFACE/duplex
 ```
 
 ## Step 9
@@ -2135,7 +2135,7 @@ sudo nmcli connection up "$CONNECTION_NAME"
 Client: Check the speed. It should be the same as S1 (repeat for up to 15 seconds).
 
 ```
-cat /sys/class/net/$ETHERNET_INTERFACE/speed
+cat /sys/class/net/$LAN_INTERFACE/speed
 ```
 
 ## Step 14
@@ -2171,7 +2171,7 @@ Verify that with the client limited to 100 Mbps Half, the DUT follows (`CurrentB
 
 1. DUT is fully booted and the client is connected to the client-connected port (`Device.Ethernet.Interface.{i}`).
 2. The iperf3 server is running on the DUT by default.
-3. The test bed variables `ETHERNET_INTERFACE`, `LAN_PORT_NAME` and `LAN_INTERFACE_NUMBER` are set, and `LAN_GATEWAY_IP`, `CLIENT_IP` and `CONNECTION_NAME` are fetched in the test steps.
+3. The test bed variables `LAN_INTERFACE`, `LAN_PORT_NAME` and `LAN_PORT_Number` are set, and `LAN_GATEWAY_IP`, `CLIENT_IP` and `CONNECTION_NAME` are fetched in the test steps.
 
 # Test Steps
 
@@ -2193,7 +2193,7 @@ LAN_GATEWAY_IP=<value from Step 1>
 
 ## Step 3
 
-Client: Fetch the client IP using the already defined function `get_lan_ip_address` (interface `$ETHERNET_INTERFACE`). Store the value after `OUTPUT:` as `CLIENT_IP`.
+Client: Fetch the client IP using the already defined function `get_lan_ip_address` (interface `$LAN_INTERFACE`). Store the value after `OUTPUT:` as `CLIENT_IP`.
 
 ```
 get_lan_ip_address
@@ -2212,7 +2212,7 @@ echo "$CLIENT_IP $LAN_GATEWAY_IP"
 Client: Get the NetworkManager connection name of the Ethernet interface and store it as `CONNECTION_NAME`.
 
 ```
-CONNECTION_NAME=$(nmcli -t -f NAME,DEVICE connection show --active | grep ":$ETHERNET_INTERFACE$" | cut -d: -f1)
+CONNECTION_NAME=$(nmcli -t -f NAME,DEVICE connection show --active | grep ":$LAN_INTERFACE$" | cut -d: -f1)
 echo "$CONNECTION_NAME"
 ```
 
@@ -2238,7 +2238,7 @@ sudo nmcli connection up "$CONNECTION_NAME"
 Client: Check the link. It should show `100` and `half` (repeat for up to 15 seconds).
 
 ```
-cat /sys/class/net/$ETHERNET_INTERFACE/speed; cat /sys/class/net/$ETHERNET_INTERFACE/duplex
+cat /sys/class/net/$LAN_INTERFACE/speed; cat /sys/class/net/$LAN_INTERFACE/duplex
 ```
 
 ## Step 9
@@ -2279,7 +2279,7 @@ sudo nmcli connection up "$CONNECTION_NAME"
 Client: Check the speed. It should be the same as S1 (repeat for up to 15 seconds).
 
 ```
-cat /sys/class/net/$ETHERNET_INTERFACE/speed
+cat /sys/class/net/$LAN_INTERFACE/speed
 ```
 
 ## Step 14
@@ -2315,7 +2315,7 @@ Verify that with the client limited to 100 Mbps Half, the DUT follows (`CurrentB
 
 1. DUT is fully booted and the client is connected to the client-connected port (`Device.Ethernet.Interface.{i}`).
 2. The iperf3 server is running on the DUT by default.
-3. The test bed variables `ETHERNET_INTERFACE`, `LAN_PORT_NAME` and `LAN_INTERFACE_NUMBER` are set, and `LAN_GATEWAY_IP`, `CLIENT_IP` and `CONNECTION_NAME` are fetched in the test steps.
+3. The test bed variables `LAN_INTERFACE`, `LAN_PORT_NAME` and `LAN_PORT_Number` are set, and `LAN_GATEWAY_IP`, `CLIENT_IP` and `CONNECTION_NAME` are fetched in the test steps.
 
 # Test Steps
 
@@ -2337,7 +2337,7 @@ LAN_GATEWAY_IP=<value from Step 1>
 
 ## Step 3
 
-Client: Fetch the client IP using the already defined function `get_lan_ip_address` (interface `$ETHERNET_INTERFACE`). Store the value after `OUTPUT:` as `CLIENT_IP`.
+Client: Fetch the client IP using the already defined function `get_lan_ip_address` (interface `$LAN_INTERFACE`). Store the value after `OUTPUT:` as `CLIENT_IP`.
 
 ```
 get_lan_ip_address
@@ -2356,7 +2356,7 @@ echo "$CLIENT_IP $LAN_GATEWAY_IP"
 Client: Get the NetworkManager connection name of the Ethernet interface and store it as `CONNECTION_NAME`.
 
 ```
-CONNECTION_NAME=$(nmcli -t -f NAME,DEVICE connection show --active | grep ":$ETHERNET_INTERFACE$" | cut -d: -f1)
+CONNECTION_NAME=$(nmcli -t -f NAME,DEVICE connection show --active | grep ":$LAN_INTERFACE$" | cut -d: -f1)
 echo "$CONNECTION_NAME"
 ```
 
@@ -2382,7 +2382,7 @@ sudo nmcli connection up "$CONNECTION_NAME"
 Client: Check the link. It should show `100` and `half` (repeat for up to 15 seconds).
 
 ```
-cat /sys/class/net/$ETHERNET_INTERFACE/speed; cat /sys/class/net/$ETHERNET_INTERFACE/duplex
+cat /sys/class/net/$LAN_INTERFACE/speed; cat /sys/class/net/$LAN_INTERFACE/duplex
 ```
 
 ## Step 9
@@ -2423,7 +2423,7 @@ sudo nmcli connection up "$CONNECTION_NAME"
 Client: Check the speed. It should be the same as S1 (repeat for up to 15 seconds).
 
 ```
-cat /sys/class/net/$ETHERNET_INTERFACE/speed
+cat /sys/class/net/$LAN_INTERFACE/speed
 ```
 
 ## Step 14
@@ -2459,7 +2459,7 @@ Verify that with the client limited to 100 Mbps Full, the DUT follows (`CurrentB
 
 1. DUT is fully booted and the client is connected to the client-connected port (`Device.Ethernet.Interface.{i}`).
 2. The iperf3 server is running on the DUT by default.
-3. The test bed variables `ETHERNET_INTERFACE`, `LAN_PORT_NAME` and `LAN_INTERFACE_NUMBER` are set, and `LAN_GATEWAY_IP`, `CLIENT_IP` and `CONNECTION_NAME` are fetched in the test steps.
+3. The test bed variables `LAN_INTERFACE`, `LAN_PORT_NAME` and `LAN_PORT_Number` are set, and `LAN_GATEWAY_IP`, `CLIENT_IP` and `CONNECTION_NAME` are fetched in the test steps.
 
 # Test Steps
 
@@ -2481,7 +2481,7 @@ LAN_GATEWAY_IP=<value from Step 1>
 
 ## Step 3
 
-Client: Fetch the client IP using the already defined function `get_lan_ip_address` (interface `$ETHERNET_INTERFACE`). Store the value after `OUTPUT:` as `CLIENT_IP`.
+Client: Fetch the client IP using the already defined function `get_lan_ip_address` (interface `$LAN_INTERFACE`). Store the value after `OUTPUT:` as `CLIENT_IP`.
 
 ```
 get_lan_ip_address
@@ -2500,7 +2500,7 @@ echo "$CLIENT_IP $LAN_GATEWAY_IP"
 Client: Get the NetworkManager connection name of the Ethernet interface and store it as `CONNECTION_NAME`.
 
 ```
-CONNECTION_NAME=$(nmcli -t -f NAME,DEVICE connection show --active | grep ":$ETHERNET_INTERFACE$" | cut -d: -f1)
+CONNECTION_NAME=$(nmcli -t -f NAME,DEVICE connection show --active | grep ":$LAN_INTERFACE$" | cut -d: -f1)
 echo "$CONNECTION_NAME"
 ```
 
@@ -2526,7 +2526,7 @@ sudo nmcli connection up "$CONNECTION_NAME"
 Client: Check the link. It should show `100` and `full` (repeat for up to 15 seconds).
 
 ```
-cat /sys/class/net/$ETHERNET_INTERFACE/speed; cat /sys/class/net/$ETHERNET_INTERFACE/duplex
+cat /sys/class/net/$LAN_INTERFACE/speed; cat /sys/class/net/$LAN_INTERFACE/duplex
 ```
 
 ## Step 9
@@ -2567,7 +2567,7 @@ sudo nmcli connection up "$CONNECTION_NAME"
 Client: Check the speed. It should be the same as S1 (repeat for up to 15 seconds).
 
 ```
-cat /sys/class/net/$ETHERNET_INTERFACE/speed
+cat /sys/class/net/$LAN_INTERFACE/speed
 ```
 
 ## Step 14
@@ -2603,7 +2603,7 @@ Verify that with the client limited to 100 Mbps Full, the DUT follows (`CurrentB
 
 1. DUT is fully booted and the client is connected to the client-connected port (`Device.Ethernet.Interface.{i}`).
 2. The iperf3 server is running on the DUT by default.
-3. The test bed variables `ETHERNET_INTERFACE`, `LAN_PORT_NAME` and `LAN_INTERFACE_NUMBER` are set, and `LAN_GATEWAY_IP`, `CLIENT_IP` and `CONNECTION_NAME` are fetched in the test steps.
+3. The test bed variables `LAN_INTERFACE`, `LAN_PORT_NAME` and `LAN_PORT_Number` are set, and `LAN_GATEWAY_IP`, `CLIENT_IP` and `CONNECTION_NAME` are fetched in the test steps.
 
 # Test Steps
 
@@ -2625,7 +2625,7 @@ LAN_GATEWAY_IP=<value from Step 1>
 
 ## Step 3
 
-Client: Fetch the client IP using the already defined function `get_lan_ip_address` (interface `$ETHERNET_INTERFACE`). Store the value after `OUTPUT:` as `CLIENT_IP`.
+Client: Fetch the client IP using the already defined function `get_lan_ip_address` (interface `$LAN_INTERFACE`). Store the value after `OUTPUT:` as `CLIENT_IP`.
 
 ```
 get_lan_ip_address
@@ -2644,7 +2644,7 @@ echo "$CLIENT_IP $LAN_GATEWAY_IP"
 Client: Get the NetworkManager connection name of the Ethernet interface and store it as `CONNECTION_NAME`.
 
 ```
-CONNECTION_NAME=$(nmcli -t -f NAME,DEVICE connection show --active | grep ":$ETHERNET_INTERFACE$" | cut -d: -f1)
+CONNECTION_NAME=$(nmcli -t -f NAME,DEVICE connection show --active | grep ":$LAN_INTERFACE$" | cut -d: -f1)
 echo "$CONNECTION_NAME"
 ```
 
@@ -2670,7 +2670,7 @@ sudo nmcli connection up "$CONNECTION_NAME"
 Client: Check the link. It should show `100` and `full` (repeat for up to 15 seconds).
 
 ```
-cat /sys/class/net/$ETHERNET_INTERFACE/speed; cat /sys/class/net/$ETHERNET_INTERFACE/duplex
+cat /sys/class/net/$LAN_INTERFACE/speed; cat /sys/class/net/$LAN_INTERFACE/duplex
 ```
 
 ## Step 9
@@ -2711,7 +2711,7 @@ sudo nmcli connection up "$CONNECTION_NAME"
 Client: Check the speed. It should be the same as S1 (repeat for up to 15 seconds).
 
 ```
-cat /sys/class/net/$ETHERNET_INTERFACE/speed
+cat /sys/class/net/$LAN_INTERFACE/speed
 ```
 
 ## Step 14
@@ -2747,7 +2747,7 @@ Verify that with the client limited to 100 Mbps Full, the DUT follows (`CurrentB
 
 1. DUT is fully booted and the client is connected to the client-connected port (`Device.Ethernet.Interface.{i}`).
 2. The iperf3 server is running on the DUT by default.
-3. The test bed variables `ETHERNET_INTERFACE`, `LAN_PORT_NAME` and `LAN_INTERFACE_NUMBER` are set, and `LAN_GATEWAY_IP`, `CLIENT_IP` and `CONNECTION_NAME` are fetched in the test steps.
+3. The test bed variables `LAN_INTERFACE`, `LAN_PORT_NAME` and `LAN_PORT_Number` are set, and `LAN_GATEWAY_IP`, `CLIENT_IP` and `CONNECTION_NAME` are fetched in the test steps.
 
 # Test Steps
 
@@ -2769,7 +2769,7 @@ LAN_GATEWAY_IP=<value from Step 1>
 
 ## Step 3
 
-Client: Fetch the client IP using the already defined function `get_lan_ip_address` (interface `$ETHERNET_INTERFACE`). Store the value after `OUTPUT:` as `CLIENT_IP`.
+Client: Fetch the client IP using the already defined function `get_lan_ip_address` (interface `$LAN_INTERFACE`). Store the value after `OUTPUT:` as `CLIENT_IP`.
 
 ```
 get_lan_ip_address
@@ -2788,7 +2788,7 @@ echo "$CLIENT_IP $LAN_GATEWAY_IP"
 Client: Get the NetworkManager connection name of the Ethernet interface and store it as `CONNECTION_NAME`.
 
 ```
-CONNECTION_NAME=$(nmcli -t -f NAME,DEVICE connection show --active | grep ":$ETHERNET_INTERFACE$" | cut -d: -f1)
+CONNECTION_NAME=$(nmcli -t -f NAME,DEVICE connection show --active | grep ":$LAN_INTERFACE$" | cut -d: -f1)
 echo "$CONNECTION_NAME"
 ```
 
@@ -2814,7 +2814,7 @@ sudo nmcli connection up "$CONNECTION_NAME"
 Client: Check the link. It should show `100` and `full` (repeat for up to 15 seconds).
 
 ```
-cat /sys/class/net/$ETHERNET_INTERFACE/speed; cat /sys/class/net/$ETHERNET_INTERFACE/duplex
+cat /sys/class/net/$LAN_INTERFACE/speed; cat /sys/class/net/$LAN_INTERFACE/duplex
 ```
 
 ## Step 9
@@ -2855,7 +2855,7 @@ sudo nmcli connection up "$CONNECTION_NAME"
 Client: Check the speed. It should be the same as S1 (repeat for up to 15 seconds).
 
 ```
-cat /sys/class/net/$ETHERNET_INTERFACE/speed
+cat /sys/class/net/$LAN_INTERFACE/speed
 ```
 
 ## Step 14
@@ -2891,7 +2891,7 @@ Verify that with the client limited to 1000 Mbps Full, the DUT follows (`Current
 
 1. DUT is fully booted and the client is connected to the client-connected port (`Device.Ethernet.Interface.{i}`).
 2. The iperf3 server is running on the DUT by default.
-3. The test bed variables `ETHERNET_INTERFACE`, `LAN_PORT_NAME` and `LAN_INTERFACE_NUMBER` are set, and `LAN_GATEWAY_IP`, `CLIENT_IP` and `CONNECTION_NAME` are fetched in the test steps.
+3. The test bed variables `LAN_INTERFACE`, `LAN_PORT_NAME` and `LAN_PORT_Number` are set, and `LAN_GATEWAY_IP`, `CLIENT_IP` and `CONNECTION_NAME` are fetched in the test steps.
 
 # Test Steps
 
@@ -2913,7 +2913,7 @@ LAN_GATEWAY_IP=<value from Step 1>
 
 ## Step 3
 
-Client: Fetch the client IP using the already defined function `get_lan_ip_address` (interface `$ETHERNET_INTERFACE`). Store the value after `OUTPUT:` as `CLIENT_IP`.
+Client: Fetch the client IP using the already defined function `get_lan_ip_address` (interface `$LAN_INTERFACE`). Store the value after `OUTPUT:` as `CLIENT_IP`.
 
 ```
 get_lan_ip_address
@@ -2932,7 +2932,7 @@ echo "$CLIENT_IP $LAN_GATEWAY_IP"
 Client: Get the NetworkManager connection name of the Ethernet interface and store it as `CONNECTION_NAME`.
 
 ```
-CONNECTION_NAME=$(nmcli -t -f NAME,DEVICE connection show --active | grep ":$ETHERNET_INTERFACE$" | cut -d: -f1)
+CONNECTION_NAME=$(nmcli -t -f NAME,DEVICE connection show --active | grep ":$LAN_INTERFACE$" | cut -d: -f1)
 echo "$CONNECTION_NAME"
 ```
 
@@ -2958,7 +2958,7 @@ sudo nmcli connection up "$CONNECTION_NAME"
 Client: Check the link. It should show `1000` and `full` (repeat for up to 15 seconds).
 
 ```
-cat /sys/class/net/$ETHERNET_INTERFACE/speed; cat /sys/class/net/$ETHERNET_INTERFACE/duplex
+cat /sys/class/net/$LAN_INTERFACE/speed; cat /sys/class/net/$LAN_INTERFACE/duplex
 ```
 
 ## Step 9
@@ -2999,7 +2999,7 @@ sudo nmcli connection up "$CONNECTION_NAME"
 Client: Check the speed. It should be the same as S1 (repeat for up to 15 seconds).
 
 ```
-cat /sys/class/net/$ETHERNET_INTERFACE/speed
+cat /sys/class/net/$LAN_INTERFACE/speed
 ```
 
 ## Step 14
@@ -3035,7 +3035,7 @@ Verify that with the client limited to 1000 Mbps Full, the DUT follows (`Current
 
 1. DUT is fully booted and the client is connected to the client-connected port (`Device.Ethernet.Interface.{i}`).
 2. The iperf3 server is running on the DUT by default.
-3. The test bed variables `ETHERNET_INTERFACE`, `LAN_PORT_NAME` and `LAN_INTERFACE_NUMBER` are set, and `LAN_GATEWAY_IP`, `CLIENT_IP` and `CONNECTION_NAME` are fetched in the test steps.
+3. The test bed variables `LAN_INTERFACE`, `LAN_PORT_NAME` and `LAN_PORT_Number` are set, and `LAN_GATEWAY_IP`, `CLIENT_IP` and `CONNECTION_NAME` are fetched in the test steps.
 
 # Test Steps
 
@@ -3057,7 +3057,7 @@ LAN_GATEWAY_IP=<value from Step 1>
 
 ## Step 3
 
-Client: Fetch the client IP using the already defined function `get_lan_ip_address` (interface `$ETHERNET_INTERFACE`). Store the value after `OUTPUT:` as `CLIENT_IP`.
+Client: Fetch the client IP using the already defined function `get_lan_ip_address` (interface `$LAN_INTERFACE`). Store the value after `OUTPUT:` as `CLIENT_IP`.
 
 ```
 get_lan_ip_address
@@ -3076,7 +3076,7 @@ echo "$CLIENT_IP $LAN_GATEWAY_IP"
 Client: Get the NetworkManager connection name of the Ethernet interface and store it as `CONNECTION_NAME`.
 
 ```
-CONNECTION_NAME=$(nmcli -t -f NAME,DEVICE connection show --active | grep ":$ETHERNET_INTERFACE$" | cut -d: -f1)
+CONNECTION_NAME=$(nmcli -t -f NAME,DEVICE connection show --active | grep ":$LAN_INTERFACE$" | cut -d: -f1)
 echo "$CONNECTION_NAME"
 ```
 
@@ -3102,7 +3102,7 @@ sudo nmcli connection up "$CONNECTION_NAME"
 Client: Check the link. It should show `1000` and `full` (repeat for up to 15 seconds).
 
 ```
-cat /sys/class/net/$ETHERNET_INTERFACE/speed; cat /sys/class/net/$ETHERNET_INTERFACE/duplex
+cat /sys/class/net/$LAN_INTERFACE/speed; cat /sys/class/net/$LAN_INTERFACE/duplex
 ```
 
 ## Step 9
@@ -3143,7 +3143,7 @@ sudo nmcli connection up "$CONNECTION_NAME"
 Client: Check the speed. It should be the same as S1 (repeat for up to 15 seconds).
 
 ```
-cat /sys/class/net/$ETHERNET_INTERFACE/speed
+cat /sys/class/net/$LAN_INTERFACE/speed
 ```
 
 ## Step 14
@@ -3179,7 +3179,7 @@ Verify that with the client limited to 1000 Mbps Full, the DUT follows (`Current
 
 1. DUT is fully booted and the client is connected to the client-connected port (`Device.Ethernet.Interface.{i}`).
 2. The iperf3 server is running on the DUT by default.
-3. The test bed variables `ETHERNET_INTERFACE`, `LAN_PORT_NAME` and `LAN_INTERFACE_NUMBER` are set, and `LAN_GATEWAY_IP`, `CLIENT_IP` and `CONNECTION_NAME` are fetched in the test steps.
+3. The test bed variables `LAN_INTERFACE`, `LAN_PORT_NAME` and `LAN_PORT_Number` are set, and `LAN_GATEWAY_IP`, `CLIENT_IP` and `CONNECTION_NAME` are fetched in the test steps.
 
 # Test Steps
 
@@ -3201,7 +3201,7 @@ LAN_GATEWAY_IP=<value from Step 1>
 
 ## Step 3
 
-Client: Fetch the client IP using the already defined function `get_lan_ip_address` (interface `$ETHERNET_INTERFACE`). Store the value after `OUTPUT:` as `CLIENT_IP`.
+Client: Fetch the client IP using the already defined function `get_lan_ip_address` (interface `$LAN_INTERFACE`). Store the value after `OUTPUT:` as `CLIENT_IP`.
 
 ```
 get_lan_ip_address
@@ -3220,7 +3220,7 @@ echo "$CLIENT_IP $LAN_GATEWAY_IP"
 Client: Get the NetworkManager connection name of the Ethernet interface and store it as `CONNECTION_NAME`.
 
 ```
-CONNECTION_NAME=$(nmcli -t -f NAME,DEVICE connection show --active | grep ":$ETHERNET_INTERFACE$" | cut -d: -f1)
+CONNECTION_NAME=$(nmcli -t -f NAME,DEVICE connection show --active | grep ":$LAN_INTERFACE$" | cut -d: -f1)
 echo "$CONNECTION_NAME"
 ```
 
@@ -3246,7 +3246,7 @@ sudo nmcli connection up "$CONNECTION_NAME"
 Client: Check the link. It should show `1000` and `full` (repeat for up to 15 seconds).
 
 ```
-cat /sys/class/net/$ETHERNET_INTERFACE/speed; cat /sys/class/net/$ETHERNET_INTERFACE/duplex
+cat /sys/class/net/$LAN_INTERFACE/speed; cat /sys/class/net/$LAN_INTERFACE/duplex
 ```
 
 ## Step 9
@@ -3287,7 +3287,7 @@ sudo nmcli connection up "$CONNECTION_NAME"
 Client: Check the speed. It should be the same as S1 (repeat for up to 15 seconds).
 
 ```
-cat /sys/class/net/$ETHERNET_INTERFACE/speed
+cat /sys/class/net/$LAN_INTERFACE/speed
 ```
 
 ## Step 14
@@ -3585,7 +3585,7 @@ LAN_GATEWAY_IP=<value from Step 1>
 
 ## Step 3
 
-Client: Fetch the client IP using the already defined function `get_lan_ip_address` (interface `$ETHERNET_INTERFACE`). Store the value after `OUTPUT:` as `CLIENT_IP`.
+Client: Fetch the client IP using the already defined function `get_lan_ip_address` (interface `$LAN_INTERFACE`). Store the value after `OUTPUT:` as `CLIENT_IP`.
 
 ```
 get_lan_ip_address
@@ -3680,7 +3680,7 @@ LAN_GATEWAY_IP=<value from Step 1>
 
 ## Step 3
 
-Client: Fetch the client IP using the already defined function `get_lan_ip_address` (interface `$ETHERNET_INTERFACE`). Store the value after `OUTPUT:` as `CLIENT_IP`.
+Client: Fetch the client IP using the already defined function `get_lan_ip_address` (interface `$LAN_INTERFACE`). Store the value after `OUTPUT:` as `CLIENT_IP`.
 
 ```
 get_lan_ip_address
@@ -3824,7 +3824,7 @@ LAN_GATEWAY_IP=<value from Step 1>
 
 ## Step 3
 
-Client: Fetch the client IP using the already defined function `get_lan_ip_address` (interface `$ETHERNET_INTERFACE`). Store the value after `OUTPUT:` as `CLIENT_IP`.
+Client: Fetch the client IP using the already defined function `get_lan_ip_address` (interface `$LAN_INTERFACE`). Store the value after `OUTPUT:` as `CLIENT_IP`.
 
 ```
 get_lan_ip_address
@@ -3859,7 +3859,7 @@ dmcli eRT getv Device.Ethernet.Interface.{i}.Status
 Client: Check the gateway ping. It should have 0% packet loss.
 
 ```
-ping -I $ETHERNET_INTERFACE -c 3 $LAN_GATEWAY_IP
+ping -I $LAN_INTERFACE -c 3 $LAN_GATEWAY_IP
 ```
 
 ## Step 8
@@ -3867,7 +3867,7 @@ ping -I $ETHERNET_INTERFACE -c 3 $LAN_GATEWAY_IP
 Client (second terminal): Start the DHCP capture and leave it running. No DHCP lines should appear yet.
 
 ```
-sudo tcpdump -i $ETHERNET_INTERFACE -n -l -vvv 'udp and (port 67 or port 68)' 2>&1 | tee /tmp/dhcp_eth_flap.log | grep -E "DHCP-Message \(53\)|Your-IP|Requested-IP|Server-ID"
+sudo tcpdump -i $LAN_INTERFACE -n -l -vvv 'udp and (port 67 or port 68)' 2>&1 | tee /tmp/dhcp_eth_flap.log | grep -E "DHCP-Message \(53\)|Your-IP|Requested-IP|Server-ID"
 ```
 
 ## Step 9
@@ -3891,7 +3891,7 @@ dmcli eRT getv Device.Ethernet.Interface.{i}.Status
 Client: Check the carrier. It should be `0`.
 
 ```
-cat /sys/class/net/$ETHERNET_INTERFACE/carrier
+cat /sys/class/net/$LAN_INTERFACE/carrier
 ```
 
 ## Step 12
@@ -3931,7 +3931,7 @@ dmcli eRT getv Device.Ethernet.Interface.{i}.Status
 Client: Check the carrier. It should be `1`.
 
 ```
-cat /sys/class/net/$ETHERNET_INTERFACE/carrier
+cat /sys/class/net/$LAN_INTERFACE/carrier
 ```
 
 ## Step 17
@@ -3951,7 +3951,7 @@ Client: Check the capture terminal from Step 8 and stop it with Ctrl+C. After th
 Client: Check the gateway ping. It should have 0% packet loss.
 
 ```
-ping -I $ETHERNET_INTERFACE -c 3 $LAN_GATEWAY_IP
+ping -I $LAN_INTERFACE -c 3 $LAN_GATEWAY_IP
 ```
 
 ## Step 20
@@ -3959,7 +3959,7 @@ ping -I $ETHERNET_INTERFACE -c 3 $LAN_GATEWAY_IP
 Client: Check the internet ping. At least 2 of 3 replies are expected (1.1.1.1 is the Cloudflare public DNS server and nearly always answers ping).
 
 ```
-ping -I $ETHERNET_INTERFACE -c 3 1.1.1.1
+ping -I $LAN_INTERFACE -c 3 1.1.1.1
 ```
 
 # Expected Results
