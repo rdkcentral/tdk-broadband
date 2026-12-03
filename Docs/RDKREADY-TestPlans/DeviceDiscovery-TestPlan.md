@@ -55,7 +55,7 @@ Perform a factory reset using `dmcli eRT setv Device.X_CISCO_COM_DeviceControl.F
 Verify Ethernet client connectivity and obtain `ETH_MAC` and `ETH_IP` from the client. Verify the client can reach `DUT_LAN_IP` and that an IPv4 DHCP lease is active.
 
 ## Step 3
-Run `dmcli eRT getv Device.Hosts.HostNumberOfEntries`, then locate the Host instance whose `PhysAddress` matches `ETH_MAC`.
+Run `dmcli eRT getv Device.Hosts.HostNumberOfEntries`, then locate the Host instance whose `PhysAddress` Device.Hosts.Host.{i}.PhysAddress matches `ETH_MAC`.
 
 ## Step 4
 Read `PhysAddress`, `IPAddress`, `HostName`, `AddressSource`, `LeaseTimeRemaining`, `Active` and `LeaseTimeRemaining` via Device.Hosts.Host.{i}.PhysAddress, Device.Hosts.Host.{i}.IPAddress, Device.Hosts.Host.{i}.HostName, Device.Hosts.Host.{i}.AddressSource, Device.Hosts.Host.{i}.LeaseTimeRemaining and Device.Hosts.Host.{i}.Active respectively for the matching Host instance.
@@ -97,30 +97,30 @@ Perform a factory reset using `Device.X_CISCO_COM_DeviceControl.FactoryReset` an
 Connect the Wi-Fi client to the DUT SSID and verify it obtains DHCP connectivity.
 
 ## Step 3
-On the Wi-Fi client, record `WIFI_MAC` and `WIFI_IP`. Verify the client can reach `DUT_LAN_IP` and the Internet if required.
+On the Wi-Fi client, record `WIFI_MAC` and `WIFI_IP`. Verify the client can reach `DUT_LAN_IP`.
 
 ## Step 4
-Read `Device.Hosts.HostNumberOfEntries` and locate the row whose `PhysAddress` matches `WIFI_MAC`.
+Read `Device.Hosts.HostNumberOfEntries` and locate the row whose `PhysAddress` (`Device.Hosts.Host.{i}.PhysAddress`) matches `WIFI_MAC`.
 
 ## Step 5
-Read `PhysAddress`, `IPAddress`, `HostName`, `AddressSource`, `LeaseTimeRemaining`, `Active` and `LeaseTimeRemaining` via Device.Hosts.Host.{i}.PhysAddress, Device.Hosts.Host.{i}.IPAddress, Device.Hosts.Host.{i}.HostName, Device.Hosts.Host.{i}.AddressSource, Device.Hosts.Host.{i}.LeaseTimeRemaining and Device.Hosts.Host.{i}.Active respectively for the matching Host instance.
+Read `PhysAddress`, `IPAddress`, `HostName`, `AddressSource`, `LeaseTimeRemaining`, and `Active` for the matching Host instance.
 
 ## Step 6
-Wait `OBSERVE_SEC` seconds, and read the same fields again.
+Record `LeaseTimeRemaining` as `LTR_1`, wait `OBSERVE_SEC` seconds, and read `LTR_2` again.
 
 ## Step 7
-Disconnect the wifi client and do cleanup.
+Disconnect the Wi-Fi client and restore its original network state.
 
 # Expected Results
-1. Exactly one Host row matches `ETH_MAC` and are same.
-2. `IPAddress` equals `ETH_IP` and are same.
-3. `HostName` is non-empty valid string and are same.
-4. `AddressSource` equals `DHCP` and are same.
-5. Both lease values are non-negative; leaseTimeRemaining decreases.
-6. `Active` is `true` and are same.
+1. Exactly one Host row matches `WIFI_MAC`.
+2. `IPAddress` equals `WIFI_IP`.
+3. `HostName` is a valid non-empty string or uses a documented platform fallback.
+4. `AddressSource` equals `DHCP`.
+5. `LTR_1` and `LTR_2` are non-negative and `LTR_2` decreases unless a DHCP renewal occurred.
+6. `Active` is `true` while the client is connected.
 
 # Post Condition
-Nil
+Restore the Wi-Fi client to its original connected/disconnected state, as required by the test environment.
 
 ---
 
@@ -151,7 +151,7 @@ Connect the Wi-Fi client to the DUT SSID and record `WIFI_MAC` and `WIFI_IP`.
 Verify both clients have distinct IPv4 addresses and gateway reachability.
 
 ## Step 5
-Read `Device.Hosts.HostNumberOfEntries`, verify at least two Host entries are present and locate the rows whose `PhysAddress` matches `WIFI_MAC` and `ETH_MAC`
+Read `Device.Hosts.HostNumberOfEntries`, verify at least two Host entries are present and locate the rows whose `PhysAddress` Device.Hosts.Host.{i}.PhysAddress matches `WIFI_MAC` and `ETH_MAC`
 
 ## Step 6
 Read `PhysAddress`, `IPAddress`, `HostName`, `AddressSource`, `LeaseTimeRemaining`, `Active` and `LeaseTimeRemaining` via Device.Hosts.Host.{i}.PhysAddress, Device.Hosts.Host.{i}.IPAddress, Device.Hosts.Host.{i}.HostName, Device.Hosts.Host.{i}.AddressSource, Device.Hosts.Host.{i}.LeaseTimeRemaining and Device.Hosts.Host.{i}.Active respectively for the matching Host instance.
@@ -160,10 +160,16 @@ Read `PhysAddress`, `IPAddress`, `HostName`, `AddressSource`, `LeaseTimeRemainin
 Wait `OBSERVE_SEC` seconds, and read the same fields again.
 
 ## Step 8
-Disconnect the wifi client and do cleanup.
+Disconnect the Wi-Fi client and restore the original network state.
+
+# Expected Results
+ 1. Exactly one Host row matches `ETH_MAC` and exactly one matches `WIFI_MAC`.
+ 2. Each row's `IPAddress` matches its respective client's recorded address.
+ 3. Both rows report `AddressSource=DHCP`, `Active=true`, and a non-empty valid `HostName` in both reads.
+ 4. Both `LeaseTimeRemaining` values are non-negative and decrease over the observation interval unless DHCP renewal occurs.
 
 # Post Condition
-Nil
+Restore both clients to active, reachable state.
 
 ---
 
@@ -181,25 +187,25 @@ Verify Ethernet link recovery updates state without duplicating the MAC row.
 # Test Steps
 
 ## Step 1
-Record `ETH_MAC`, `ETH_IP` from ethernet lan client.
+Record `ETH_MAC`, `ETH_IP` from the Ethernet LAN client.
 
 ## Step 2
-Locate the row Host instance whose physical address matches ETH_MAC, and initial `Active=true` state.
-
-## Step 2
-Bring the Ethernet client interface down using  `sudo ip link set dev <ETH_IF> down`
+Locate the Host instance whose `PhysAddress` (`Device.Hosts.Host.{i}.PhysAddress`) matches `ETH_MAC`, and verify the initial `Active` state is `true`.
 
 ## Step 3
-Poll `Active` until it becomes `false` or `ACTIVE_TIMEOUT_SEC` expires.
+Bring the Ethernet client interface down using `sudo ip link set dev <ETH_IF> down`
 
 ## Step 4
-Bring the Ethernet link up and verify DHCP/connectivity state.
+Poll `Device.Hosts.Host.{i}.Active` until it becomes `false` or `ACTIVE_TIMEOUT_SEC` expires.
 
 ## Step 5
-Poll `Active` until it becomes `true`.
+Bring the Ethernet link up using `sudo ip link set dev <ETH_IF> up` and verify DHCP/connectivity state.
 
 ## Step 6
-Iterate Host rows and only one row matches for `ETH_MAC`.
+Poll `Device.Hosts.Host.{i}.Active` until it becomes `true` or `ACTIVE_TIMEOUT_SEC` expires.
+
+## Step 7
+Enumerate Host rows and verify that only one row with `PhysAddress` equal to `ETH_MAC` is present.
 
 # Expected Results
 1. `Active` transitions from true to false and back to true.
@@ -229,25 +235,22 @@ Verify Wi-Fi interface down/up and reconnection do not duplicate the Host row.
 Connect the Wi-Fi client to the DUT SSID and record `WIFI_MAC` and `WIFI_IP`.
 
 ## Step 2
-Record `WIFI_MAC`, `WIFI_IP`, Host instance, and initial `Active=true` state.
+Record `WIFI_MAC`, `WIFI_IP`, Host instance, and initial `Active=true` Device.Hosts.Host.{i}.Active state.
 
 ## Step 3
 Bring `WIFI_IF` down using `nmcli radio wifi off` or `ip link set dev WIFI_IF down`.
 
 ## Step 4
-Poll `Active` until it becomes `false` or `ACTIVE_TIMEOUT_SEC` expires.
+Poll `Active` Device.Hosts.Host.{i}.Active until it becomes `false` or `ACTIVE_TIMEOUT_SEC` expires.
 
 ## Step 5
 Bring Wi-Fi radio/interface up and reconnect to the DUT SSID.
 
 ## Step 6
-Renew DHCP if required and poll `Active` until it becomes `true`.
+Renew DHCP if required and poll `Active` Device.Hosts.Host.{i}.Active until it becomes `true`.
 
 ## Step 7
-Iterate Host rows and only one row matches for  `WIFI_MAC`.
-
-## Step 8
-Disconnect the WiFi client
+Iterate Host rows and only one row matches for `WIFI_MAC`.
 
 # Expected Results
 1. `Active` transitions false and then true.
@@ -274,22 +277,19 @@ Verify wired and Wi-Fi reconnect cycles maintain Host identity stability.
 # Test Steps
 
 ## Step 1
-Connect the Wi-Fi client to the DUT SSID and record `WIFI_MAC` and `WIFI_IP`.
+Connect the Wi-Fi client to the DUT SSID and record `WIFI_MAC` and `WIFI_IP` and record Host instances, IP addresses, and initial fields.
 
 ## Step 2
 Record `ETH_MAC`, `WIFI_MAC`, Host instances, IP addresses, and initial fields.
 
 ## Step 3
-Bring the Ethernet interface down, poll for `Active=false`, restore it, and verify `Active=true`.
+Bring the Ethernet interface down, poll for `Active=false` Device.Hosts.Host.{i}.Active, restore it, and verify `Active=true`.
 
 ## Step 4
-Bring the Wi-Fi interface down or disconnect the Wi-Fi client, poll for `Active=false`, restore it, and verify `Active=true`.
+Bring the Wi-Fi interface down or disconnect the Wi-Fi client, poll for `Active=false` Device.Hosts.Host.{i}.Active, restore it, and verify `Active=true`.
 
-## Step 7
-Iterate Host rows and only one row matches for  `WIFI_MAC` and `ETH_MAC`.
-
-## Step 8
-Disconnect the WiFi client
+## Step 5
+Enumerate Host rows and verify exactly one row matches `WIFI_MAC` and exactly one row matches `ETH_MAC`.
 
 # Expected Results
 1. Both MAC addresses appear exactly once.
@@ -297,7 +297,7 @@ Disconnect the WiFi client
 3. IP-to-MAC mappings remain stable.
 
 # Post Condition
-Nil
+Restore both clients to active, reachable state.
 
 ---
 
@@ -311,7 +311,7 @@ Verify a wired reserved/static IPv4 host is not misclassified as DHCP.
 1. DUT is running an RDK-B image and is fully booted.
 2. DUT management access through SSH or console is available.
 3. DHCP reservation/static configuration is supported.
-4. DUT have an ethernet lan client.
+4. DUT should have an Ethernet LAN client.
 
 # Test Steps
 
@@ -319,21 +319,21 @@ Verify a wired reserved/static IPv4 host is not misclassified as DHCP.
 Record `ETH_MAC`, current `ETH_IP`, and the current DHCP pool/reservation configuration.
 
 ## Step 2
-Configure a reservation or static IPv4 assignment for `ETH_MAC` via `nmcli -t -f DEVICE,CONNECTION dev status | grep "^${ETH_IF}:"`
+Capture the active Ethernet profile name with `ETH_CONN=$(nmcli -g GENERAL.CONNECTION device show "$ETH_IF")` and verify that it identifies the connected Ethernet profile.
 
 ## Step 3
-Renew the Ethernet client lease or disconnect/reconnect the client via 
+Choose a valid static IPv4 address outside the active DHCP pool. Configure the Ethernet client manually:
+
+```bash
 sudo nmcli connection modify "$ETH_CONN" ipv4.method manual
-sudo nmcli connection modify "$ETH_CONN" ipv4.addresses "10.0.0.50/24"
-sudo nmcli connection modify "$ETH_CONN" ipv4.gateway "10.0.0.1"
+sudo nmcli connection modify "$ETH_CONN" ipv4.addresses "<STATIC_ETH_IP>/24"
+sudo nmcli connection modify "$ETH_CONN" ipv4.gateway "<DUT_LAN_IP>"
 sudo nmcli connection down "$ETH_CONN"
 sudo nmcli connection up "$ETH_CONN"
+```
 
 ## Step 4
-Verify the assigned address on the Ethernet client using `ifconfig <ETH_IF>`
-ip -4 -o addr show dev "$ETH_IF"
-ip route show dev "$ETH_IF"
-ping -c 3 10.0.0.1
+Verify the assigned address with `ip -4 -o addr show dev "$ETH_IF"`, verify the default route, and ping `DUT_LAN_IP`.
 
 ## Step 5
 Locate the Host row for `ETH_MAC` and read `IPAddress` and `AddressSource`.
@@ -341,21 +341,27 @@ Locate the Host row for `ETH_MAC` and read `IPAddress` and `AddressSource`.
 ## Step 6
 Wait `OBSERVE_SEC` seconds and repeat the address and classification reads.
 
-# Expected Results
-1. `IPAddress` equals the reserved/static IPv4 address.
-2. `AddressSource` is `Static` or `ReservedIP` when platform policy requires it, and is not incorrectly reported as `DHCP`.
+## Step 7
+Restore the Ethernet profile to DHCP:
 
-# Post Condition
-Remove the reservation and restore the original Ethernet DHCP state.
+```bash
 sudo nmcli connection modify "$ETH_CONN" ipv4.method auto
 sudo nmcli connection modify "$ETH_CONN" ipv4.addresses ""
 sudo nmcli connection modify "$ETH_CONN" ipv4.gateway ""
 sudo nmcli connection modify "$ETH_CONN" ipv4.dns ""
 sudo nmcli connection down "$ETH_CONN"
 sudo nmcli connection up "$ETH_CONN"
-Verify:
-ip -4 -o addr show dev "$ETH_IF"
-ping -c 3 10.0.0.1
+```
+
+Verify `ip -4 -o addr show dev "$ETH_IF"` and gateway connectivity.
+
+# Expected Results
+1. `IPAddress` equals the reserved/static IPv4 address.
+2. `AddressSource` is `Static` or `ReservedIP` when platform policy requires it, and is not incorrectly reported as `DHCP`.
+
+# Post Condition
+Remove any test reservation and verify the Ethernet client receives a normal DHCP address.
+
 ---
 
 # Test Case ID: DD-BASIC-008
@@ -370,7 +376,6 @@ Verify a Wi-Fi reserved/static IPv4 host is not misclassified as DHCP.
 3. DUT should have a Wi-Fi LAN client.
 4. Get the SSID and password as MLO_SSID and MLO_PASSWORD from configuration file
 
-
 # Test Steps
 
 ## Step 1
@@ -380,32 +385,28 @@ Connect the Wi-Fi client to the DUT SSID .
 Record `WIFI_MAC`, current `WIFI_IP`, and the original reservation state.
 
 ## Step 3
-Configure a reservation or static IPv4 assignment for `WIFI_MAC`.
-nmcli -t -f DEVICE,STATE,CONNECTION dev status | grep "^${WIFI_IF}:"
+Configure a reservation or static IPv4 assignment for `WIFI_MAC`. Usable random ip should be random valid ip from the DHCP valid range of gateway ip.
+`WIFI_CONN=$(nmcli -g GENERAL.CONNECTION device show "$WIFI_IF")`
 sudo nmcli connection modify "$WIFI_CONN" ipv4.method manual
-sudo nmcli connection modify "$WIFI_CONN" ipv4.addresses "10.0.0.51/24"
-sudo nmcli connection modify "$WIFI_CONN" ipv4.gateway "10.0.0.1"
+sudo nmcli connection modify "$WIFI_CONN" ipv4.addresses "<usable-random-ip>/24"
+sudo nmcli connection modify "$WIFI_CONN" ipv4.gateway "<DUT_LAN_IP>"
 sudo nmcli connection down "$WIFI_CONN"
 sudo nmcli connection up "$WIFI_CONN"
 
 ip -4 -o addr show dev "$WIFI_IF"
 ip route show dev "$WIFI_IF"
-ping -c 3 10.0.0.1
-
-## Step 
-Renew or reconnect the Wi-Fi client and verify its assigned address.
+ping -c 3 <DUT_LAN_IP>
 
 ## Step 4
-Locate the Host row for `WIFI_MAC` and read `IPAddress` and `AddressSource`.
+Renew or reconnect the Wi-Fi client and verify its assigned address.
 
 ## Step 5
+Locate the Host row for `WIFI_MAC` and read `IPAddress` and `AddressSource`.
+
+## Step 6
 Wait `OBSERVE_SEC` seconds and repeat the reads.
 
-# Expected Results
-1. `IPAddress` equals the reserved/static address.
-2. `AddressSource` is `Static` or `ReservedIP` according to platform policy, not unintended `DHCP`.
-
-# Post Condition
+## Step 7
 Remove the reservation and restore the original Wi-Fi DHCP state.
 sudo nmcli connection modify "$WIFI_CONN" ipv4.method auto
 sudo nmcli connection modify "$WIFI_CONN" ipv4.addresses ""
@@ -415,7 +416,14 @@ sudo nmcli connection down "$WIFI_CONN"
 sudo nmcli connection up "$WIFI_CONN"
 
 ip -4 -o addr show dev "$WIFI_IF"
-ping -c 3 10.0.0.1
+ping -c 3 <DUT_LAN_IP>
+
+# Expected Results
+1. `IPAddress` equals the reserved/static address.
+2. `AddressSource` is `Static` or `ReservedIP` according to platform policy, not unintended `DHCP`.
+
+# Post Condition
+Nil
 ---
 
 # Test Case ID: DD-BASIC-009
@@ -425,32 +433,67 @@ ping -c 3 10.0.0.1
 Verify stale wired IP reassignment does not corrupt MAC/IP association.
 
 # Preconditions
-1. An Ethernet client and a Wi-Fi client are available.
+1. DUT is running an RDK-B image and is fully booted.
+2. DUT management access through SSH or console is available.
+3. An Ethernet client and a Wi-Fi client are available.
 
 # Test Steps
 
 ## Step 1
-Record `ETH_MAC`, `ETH_IP`, `WIFI_MAC`, and `WIFI_IP`.
+On the Ethernet client, record `ETH_MAC` and `ETH_IP`.
 
 ## Step 2
-Disconnect or deactivate the Ethernet client and wait until its Host row becomes stale/inactive.
+On the Wi-Fi client, record `WIFI_MAC` and `WIFI_IP`.
 
 ## Step 3
-Release or reserve `ETH_IP` for `WIFI_MAC` using the supported DUT interface.
+Disconnect or deactivate the Ethernet client using `sudo ip link set dev <ETH_IF> down`. Wait until its Host row becomes stale or inactive.
 
 ## Step 4
-Renew/reconnect the Wi-Fi client and verify it receives `ETH_IP`.
+Release or reserve `ETH_IP` for `WIFI_MAC` using the supported DUT interface.
 
 ## Step 5
-Locate both Host rows and verify their MAC/IP mappings and uniqueness.
+On the Wi-Fi client, capture its active profile and configure `ETH_IP` temporarily as a static address:
+
+```bash
+WIFI_CONN=$(nmcli -g GENERAL.CONNECTION device show "$WIFI_IF")
+sudo nmcli connection modify "$WIFI_CONN" ipv4.method manual
+sudo nmcli connection modify "$WIFI_CONN" ipv4.addresses "<ETH_IP>/24"
+sudo nmcli connection modify "$WIFI_CONN" ipv4.gateway "<DUT_LAN_IP>"
+sudo nmcli connection down "$WIFI_CONN"
+sudo nmcli connection up "$WIFI_CONN"
+```
+
+## Step 6
+Verify the Wi-Fi client receives or uses `ETH_IP` and retains connectivity.
+
+## Step 7
+Locate both Host rows and verify MAC/IP mappings and uniqueness.
+
+## Step 8
+Restore the Wi-Fi profile to DHCP and verify gateway/address state:
+
+```bash
+sudo nmcli connection modify "$WIFI_CONN" ipv4.method auto
+sudo nmcli connection modify "$WIFI_CONN" ipv4.addresses ""
+sudo nmcli connection modify "$WIFI_CONN" ipv4.gateway ""
+sudo nmcli connection modify "$WIFI_CONN" ipv4.dns ""
+sudo nmcli connection down "$WIFI_CONN"
+sudo nmcli connection up "$WIFI_CONN"
+
+ip -4 -o addr show dev "$WIFI_IF"
+ping -c 3 <DUT_LAN_IP>
+```
+
+## Step 9
+Reconnect or restore the Ethernet client and remove the test reservation.
 
 # Expected Results
-1. Wi-Fi row is associated with `WIFI_MAC` and `ETH_IP`.
+1. Wi-Fi row is associated with `WIFI_MAC` and `ETH_IP` during the reassignment test.
 2. Ethernet stale data is not incorrectly associated with `WIFI_MAC`.
 3. No duplicate IP or MAC row is present.
 
 # Post Condition
-Restore original reservations and client IP assignments.
+Restore the original Wi-Fi and Ethernet DHCP states.
 
 ---
 
@@ -461,32 +504,67 @@ Restore original reservations and client IP assignments.
 Verify stale Wi-Fi IP reassignment does not corrupt MAC/IP association.
 
 # Preconditions
-1. An Ethernet client and a Wi-Fi client are available.
+1. DUT is running an RDK-B image and is fully booted.
+2. DUT management access through SSH or console is available.
+3. An Ethernet client and a Wi-Fi client are available.
 
 # Test Steps
 
 ## Step 1
-Record `WIFI_MAC`, `WIFI_IP`, `ETH_MAC`, and `ETH_IP`.
+On the Wi-Fi client, record `WIFI_MAC` and `WIFI_IP`.
 
 ## Step 2
-Disconnect/deactivate the Wi-Fi client and wait until its Host row becomes stale/inactive.
+On the Ethernet client, record `ETH_MAC` and `ETH_IP`.
 
 ## Step 3
-Release or reserve `WIFI_IP` for `ETH_MAC` using the supported DUT interface.
+Disconnect or deactivate the Wi-Fi client using `sudo ip link set dev <WIFI_IF> down` and wait until its Host row becomes stale or inactive.
 
 ## Step 4
-Renew/reconnect the Ethernet client and verify it receives `WIFI_IP`.
+Release or reserve `WIFI_IP` for `ETH_MAC` using the supported DUT interface.
 
 ## Step 5
+Capture the Ethernet profile and configure `WIFI_IP` temporarily as a static address:
+
+```bash
+ETH_CONN=$(nmcli -g GENERAL.CONNECTION device show "$ETH_IF")
+sudo nmcli connection modify "$ETH_CONN" ipv4.method manual
+sudo nmcli connection modify "$ETH_CONN" ipv4.addresses "<WIFI_IP>/24"
+sudo nmcli connection modify "$ETH_CONN" ipv4.gateway "<DUT_LAN_IP>"
+sudo nmcli connection down "$ETH_CONN"
+sudo nmcli connection up "$ETH_CONN"
+```
+
+## Step 6
+Verify the Ethernet client uses `WIFI_IP` and retains connectivity.
+
+## Step 7
 Locate both Host rows and verify MAC/IP mappings and uniqueness.
 
+## Step 8
+Restore the Ethernet profile to DHCP:
+
+```bash
+sudo nmcli connection modify "$ETH_CONN" ipv4.method auto
+sudo nmcli connection modify "$ETH_CONN" ipv4.addresses ""
+sudo nmcli connection modify "$ETH_CONN" ipv4.gateway ""
+sudo nmcli connection modify "$ETH_CONN" ipv4.dns ""
+sudo nmcli connection down "$ETH_CONN"
+sudo nmcli connection up "$ETH_CONN"
+
+ip -4 -o addr show dev "$ETH_IF"
+ping -c 3 <DUT_LAN_IP>
+```
+
+## Step 9
+Restore the Wi-Fi client interface and remove the test reservation.
+
 # Expected Results
-1. Ethernet row is associated with `ETH_MAC` and `WIFI_IP`.
+1. Ethernet row is associated with `ETH_MAC` and `WIFI_IP` during the reassignment test.
 2. Wi-Fi stale data is not incorrectly associated with `ETH_MAC`.
 3. No duplicate IP or MAC row is present.
 
 # Post Condition
-Restore original reservations and client IP assignments.
+Restore the original Wi-Fi and Ethernet DHCP states.
 
 ---
 
@@ -497,28 +575,43 @@ Restore original reservations and client IP assignments.
 Verify an active Ethernet IP is not reassigned to another active client.
 
 # Preconditions
-1. Ethernet and Wi-Fi clients are active with distinct addresses.
+1. DUT is running an RDK-B image and is fully booted.
+2. DUT management access through SSH or console is available.
+3. An Ethernet client and a Wi-Fi client are available.
+4. Get the SSID and password as MLO_SSID and MLO_PASSWORD from configuration file
 
 # Test Steps
 
 ## Step 1
-Record the active Ethernet IP and MAC and the active Wi-Fi MAC.
+Connect to WiFi client and get `WIFI_MAC` and `WIFI_IP`.
 
 ## Step 2
-Attempt to reserve the active Ethernet IP for `WIFI_MAC`.
+Record the active Ethernet IP `ETH_IP` and MAC `ETH_MAC`.
 
 ## Step 3
-Renew or reconnect the Wi-Fi client.
+Release or reserve `ETH_IP` for `WIFI_MAC` using the supported DUT interface.
+`WIFI_CONN=$(nmcli -g GENERAL.CONNECTION device show "$WIFI_IF")`
+sudo nmcli connection modify "$WIFI_CONN" ipv4.method manual
+sudo nmcli connection modify "$WIFI_CONN" ipv4.addresses "<ETH_IP>/24"
+sudo nmcli connection modify "$WIFI_CONN" ipv4.gateway "<DUT_LAN_IP>"
+sudo nmcli connection down "$WIFI_CONN"
+sudo nmcli connection up "$WIFI_CONN"
 
 ## Step 4
+Check if WiFi client is not reassigned with Ethernet IP.
+
+## Step 5
 Read Host and DHCP lease mappings for both MAC addresses.
+
+## Step 6
+Disconnect the WiFi client and Remove the reservation if any .
 
 # Expected Results
 1. No active Host uses the Ethernet IP for both MAC addresses.
 2. Host MAC/IP associations remain coherent.
 
 # Post Condition
-Remove the test reservation and restore original lease values.
+Nil
 
 ---
 
@@ -529,28 +622,43 @@ Remove the test reservation and restore original lease values.
 Verify an active Wi-Fi IP is not reassigned to another active client.
 
 # Preconditions
-1. Ethernet and Wi-Fi clients are active with distinct addresses.
+1. DUT is running an RDK-B image and is fully booted.
+2. DUT management access through SSH or console is available.
+3. An Ethernet client and a Wi-Fi client are available.
+4. Get the SSID and password as MLO_SSID and MLO_PASSWORD from configuration file
 
 # Test Steps
 
 ## Step 1
-Record the active Wi-Fi IP and MAC and the active Ethernet MAC.
+Connect to WiFi client and get `WIFI_MAC` and `WIFI_IP`.
 
 ## Step 2
-Attempt to reserve the active Wi-Fi IP for `ETH_MAC`.
+Record the active Ethernet IP `ETH_IP` and MAC `ETH_MAC`.
 
 ## Step 3
-Renew or reconnect the Ethernet client.
+Attempt to reserve the active Wi-Fi IP for `ETH_MAC`.
+`ETH_CONN=$(nmcli -g GENERAL.CONNECTION device show "$ETH_IF")`
+sudo nmcli connection modify "$ETH_CONN" ipv4.method manual
+sudo nmcli connection modify "$ETH_CONN" ipv4.addresses "<WIFI_IP>/24"
+sudo nmcli connection modify "$ETH_CONN" ipv4.gateway "<DUT_LAN_IP>"
+sudo nmcli connection down "$ETH_CONN"
+sudo nmcli connection up "$ETH_CONN"
 
 ## Step 4
+Check if Ethernet client is not reassigned with WiFi IP.
+
+## Step 5
 Read Host and DHCP lease mappings for both MAC addresses.
+
+## Step 6
+Remove the reservation and restore the previous settings.
 
 # Expected Results
 1. No duplicate active IPv4 assignment exists.
 2. Host MAC/IP mappings remain coherent.
 
 # Post Condition
-Remove the test reservation and restore baseline values.
+Nil
 
 ---
 
@@ -561,26 +669,43 @@ Remove the test reservation and restore baseline values.
 Verify an invalid IP reservation is handled safely for a Wi-Fi client.
 
 # Preconditions
-1. Wi-Fi client is connected.
-2. An invalid IPv4 test value outside or incompatible with the LAN subnet is available.
+1. DUT is running an RDK-B image and is fully booted.
+2. DUT management access through SSH or console is available.
+3. A Wi-Fi client is available.
+4. An invalid IPv4 test value outside or incompatible with the LAN subnet is available.
 
 # Test Steps
 
 ## Step 1
-Record the existing Wi-Fi Host fields.
+Connect to the Wi-Fi client and record `WIFI_MAC` and `WIFI_IP`.
 
 ## Step 2
-Attempt to reserve the invalid IP for `WIFI_MAC`.
+Record the existing Wi-Fi Host fields.
 
 ## Step 3
-Read back the reservation and Wi-Fi Host row.
+Attempt to reserve `<INVALID_IP>` for `WIFI_MAC`. The value must not belong to a valid DHCP pool address range.
+
+```bash
+WIFI_CONN=$(nmcli -g GENERAL.CONNECTION device show "$WIFI_IF")
+sudo nmcli connection modify "$WIFI_CONN" ipv4.method manual
+sudo nmcli connection modify "$WIFI_CONN" ipv4.addresses "<INVALID_IP>/24"
+sudo nmcli connection modify "$WIFI_CONN" ipv4.gateway "<DUT_LAN_IP>"
+sudo nmcli connection down "$WIFI_CONN"
+sudo nmcli connection up "$WIFI_CONN"
+```
+
+## Step 4
+Verify that `<INVALID_IP>` is not assigned to the Wi-Fi client.
+
+## Step 5
+Restore the Wi-Fi profile to DHCP, disconnect the Wi-Fi client if required, and remove the reservation.
 
 # Expected Results
 1. The DUT rejects or does not apply the invalid reservation.
 2. Existing Host fields remain stable.
 
 # Post Condition
-Remove the invalid reservation.
+Restore the Wi-Fi client to a valid DHCP state.
 
 ---
 
@@ -591,26 +716,40 @@ Remove the invalid reservation.
 Verify an invalid IP reservation is handled safely for an Ethernet client.
 
 # Preconditions
-1. Ethernet client is connected.
-2. An invalid IPv4 test value is available.
+1. DUT is running an RDK-B image and is fully booted.
+2. DUT management access through SSH or console is available.
+3. An Ethernet client is available.
+4. An invalid IPv4 test value outside or incompatible with the LAN subnet is available.
 
 # Test Steps
 
 ## Step 1
-Record the existing Ethernet Host fields.
+Record the active Ethernet IP `ETH_IP` and MAC `ETH_MAC`.
 
 ## Step 2
-Attempt to reserve the invalid IP for `ETH_MAC`.
+Attempt to reserve `<INVALID_IP>` for `ETH_MAC`.
+
+```bash
+ETH_CONN=$(nmcli -g GENERAL.CONNECTION device show "$ETH_IF")
+sudo nmcli connection modify "$ETH_CONN" ipv4.method manual
+sudo nmcli connection modify "$ETH_CONN" ipv4.addresses "<INVALID_IP>/24"
+sudo nmcli connection modify "$ETH_CONN" ipv4.gateway "<DUT_LAN_IP>"
+sudo nmcli connection down "$ETH_CONN"
+sudo nmcli connection up "$ETH_CONN"
+```
 
 ## Step 3
-Read back the reservation and Ethernet Host row.
+Verify that `<INVALID_IP>` is not assigned to the Ethernet client.
+
+## Step 4
+Restore the Ethernet profile to DHCP and remove the reservation.
 
 # Expected Results
 1. The DUT rejects or does not apply the invalid reservation.
 2. Existing Host fields remain stable.
 
 # Post Condition
-Remove the invalid reservation.
+Restore the Ethernet client to a valid DHCP state.
 
 ---
 
@@ -621,8 +760,10 @@ Remove the invalid reservation.
 Verify the wired DHCP host lease countdown is valid and decreases over time.
 
 # Preconditions
-1. DUT is fully booted and the Ethernet Host is configured by DHCP.
-2. `LeaseTimeRemaining` is implemented and accessible.
+1. DUT is running an RDK-B image and is fully booted.
+2. DUT management access through SSH or console is available.
+3. Ethernet client is available
+4. `LeaseTimeRemaining` is implemented and accessible.
 
 # Test Steps
 
@@ -643,7 +784,7 @@ Read `LeaseTimeRemaining` and record it as `LTR_2`.
 2. `LTR_2` is less than `LTR_1` unless renewal or reset occurred during the observation window.
 
 # Post Condition
-Allow the Ethernet lease state to stabilize.
+Nil
 
 ---
 
@@ -654,13 +795,14 @@ Allow the Ethernet lease state to stabilize.
 Verify the Wi-Fi DHCP host lease countdown is valid and decreases over time.
 
 # Preconditions
-1. DUT is fully booted and the Wi-Fi client is connected.
-2. `LeaseTimeRemaining` is implemented and accessible.
+1. DUT is running an RDK-B image and is fully booted.
+2. DUT management access through SSH or console is available.
+3. WiFi client is available
 
 # Test Steps
 
 ## Step 1
-Verify Wi-Fi client connectivity and locate the Wi-Fi Host row.
+Connect Wi-Fi client and locate the Wi-Fi Host row.
 
 ## Step 2
 Read `LeaseTimeRemaining` and record it as `LTR_1`.
@@ -687,8 +829,9 @@ Restore the baseline Wi-Fi lease state.
 Verify lease countdown reporting remains valid for mixed DHCP clients.
 
 # Preconditions
-1. Ethernet and Wi-Fi clients are active and DHCP-configured.
-2. `LeaseTimeRemaining` is implemented for both Host rows.
+1. DUT is running an RDK-B image and is fully booted.
+2. DUT management access through SSH or console is available.
+3. WiFi client and Ethernet client are available
 
 # Test Steps
 
@@ -710,7 +853,7 @@ Read both values again as `ETH_LTR_2` and `WIFI_LTR_2`.
 3. `WIFI_LTR_2 < WIFI_LTR_1` unless Wi-Fi renewal occurred.
 
 # Post Condition
-Restore the original topology and lease state.
+Nil
 
 ---
 
@@ -721,12 +864,14 @@ Restore the original topology and lease state.
 Verify the wired Host IPv4Address subtable reports the Ethernet client IPv4 address.
 
 # Preconditions
-1. Ethernet Host row is identified and has a valid DHCP address.
+1. DUT is running an RDK-B image and is fully booted.
+2. DUT management access through SSH or console is available.
+3. Ethernet Host row is identified and has a valid DHCP address.
 
 # Test Steps
 
 ## Step 1
-Read `ETH_IP` from the Ethernet client.
+Read `ETH_IP` and `ETH_MAC` from the Ethernet client and identify the Host instance comparing the `ETH_MAC`
 
 ## Step 2
 Read `Device.Hosts.Host.{i}.IPv4AddressNumberOfEntries`.
@@ -754,12 +899,14 @@ Nil.
 Verify the Wi-Fi Host IPv4Address subtable reports the Wi-Fi client IPv4 address.
 
 # Preconditions
-1. Wi-Fi Host row is identified and has a valid DHCP address.
+1. DUT is running an RDK-B image and is fully booted.
+2. DUT management access through SSH or console is available.
+3. Wi-Fi Host row is identified and has a valid DHCP address.
 
 # Test Steps
 
 ## Step 1
-Read `WIFI_IP` from the Wi-Fi client.
+Read `WIFI_IP` and `WIFI_MAC` from the Wi-Fi client and identify the Host instance comparing the `WIFI_MAC`
 
 ## Step 2
 Read `Device.Hosts.Host.{i}.IPv4AddressNumberOfEntries`.
@@ -787,8 +934,9 @@ Nil.
 Verify out-of-range Host and subtable access does not corrupt or crash Device.Hosts.
 
 # Preconditions
-1. DUT management access is available.
-2. Current Host count and a valid Host instance are known.
+1. DUT is running an RDK-B image and is fully booted.
+2. DUT management access through SSH or console is available.
+3. Current Host count and a valid Host instance are known.
 
 # Test Steps
 
@@ -796,7 +944,7 @@ Verify out-of-range Host and subtable access does not corrupt or crash Device.Ho
 Read `Device.Hosts.HostNumberOfEntries` and verify the value is parseable.
 
 ## Step 2
-Attempt to read `HostNumberOfEntries + 10` as a Host instance.
+Attempt to read `HostNumberOfEntries + 1` as a Host instance.
 
 ## Step 3
 For a valid Host, read `IPv4AddressNumberOfEntries` and enumerate valid instances.
@@ -824,7 +972,9 @@ Nil.
 Verify the connected-device count correlates with active Host rows.
 
 # Preconditions
-1. Ethernet and/or Wi-Fi clients are in known active or inactive states.
+1. DUT is running an RDK-B image and is fully booted.
+2. DUT management access through SSH or console is available.
+3. Ethernet and/or Wi-Fi clients are in known active or inactive states.
 
 # Test Steps
 
@@ -858,8 +1008,9 @@ Restore the original client connection state.
 Verify physical separation and repeated discovery do not create duplicate PhysAddress rows.
 
 # Preconditions
-1. DUT management access is available.
-2. Ethernet and Wi-Fi clients are available.
+1. DUT is running an RDK-B image and is fully booted.
+2. DUT management access through SSH or console is available.
+3. Ethernet and Wi-Fi clients are available.
 
 # Test Steps
 
@@ -894,8 +1045,10 @@ Restore both clients to active state.
 Verify a LAN IPv6 SLAAC address is reported in the Ethernet Host subtable.
 
 # Preconditions
-1. IPv6/SLAAC is enabled on the DUT.
-2. An Ethernet client is available and can obtain a global IPv6 address.
+1. DUT is running an RDK-B image and is fully booted.
+2. DUT management access through SSH or console is available.
+3. IPv6/SLAAC is enabled on the DUT.
+4. An Ethernet client is available and can obtain a global IPv6 address.
 
 # Test Steps
 
@@ -930,8 +1083,10 @@ Restore the Ethernet IPv6 network state.
 Verify Wi-Fi SLAAC IPv6 reporting in the Host subtable.
 
 # Preconditions
-1. IPv6/SLAAC is enabled on the DUT.
-2. A Wi-Fi client is available and can obtain a global IPv6 address.
+1. DUT is running an RDK-B image and is fully booted.
+2. DUT management access through SSH or console is available.
+3. IPv6/SLAAC is enabled on the DUT.
+4. A Wi-Fi client is available and can obtain a global IPv6 address.
 
 # Test Steps
 
@@ -966,7 +1121,9 @@ Restore Wi-Fi and IPv6 network state.
 Verify a dual-stack client is represented coherently in one Host row.
 
 # Preconditions
-1. The selected client has valid IPv4 and global IPv6 addresses.
+1. DUT is running an RDK-B image and is fully booted.
+2. DUT management access through SSH or console is available.
+3. The selected client has valid IPv4 and global IPv6 addresses.
 
 # Test Steps
 
