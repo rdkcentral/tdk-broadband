@@ -38,6 +38,9 @@
 
 //Global Declarations
 
+// Forward declarations
+int ssp_mbus_unloadcfg();
+
 void *tdk_bus_handle = NULL;
 PCCSP_COMPONENT_CFG gpTDKStartCfg = NULL ;
 name_spaceType_t name_space[11];
