@@ -44,6 +44,9 @@ limitations under the License.
 //#include "ssp_tdk_mbus_wrp.h"
 #include "ssp_tdk_wrp.h"
 
+// Forward declarations for external RDK library functions
+extern int rdk_logger_init(const char *pDebugIniFilePath);
+
 ANSC_HANDLE bus_handle_client;
 extern char subsystem_prefix[32];
 PDSLH_CPE_CONTROLLER_OBJECT     pDslhCpeController      = NULL;
@@ -164,7 +167,7 @@ static void _print_stack_backtrace(void)
 
     int fd;
     const char* path = "/nvram/CMAgentSsp_backtrace";
-    fd = open(path, O_RDWR | O_CREAT);
+    fd = open(path, O_RDWR | O_CREAT, 0644);
     if (fd < 0)
     {
         fprintf(stderr, "failed to open backtrace file: %s", path);
