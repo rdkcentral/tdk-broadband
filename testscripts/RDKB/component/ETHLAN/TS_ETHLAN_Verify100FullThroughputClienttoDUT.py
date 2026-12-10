@@ -21,7 +21,7 @@ import tdklib
 from time import sleep
 from tdkutility import *
 from tdkbE2EUtility import *
-from ethlan_utils import *
+from EthlanUtility import *
 import tdkbVariables
 
 # Test components to be used
@@ -154,7 +154,7 @@ if "SUCCESS" in loadmodulestatus.upper() and "SUCCESS" in loadmodulestatus1.uppe
                                     tdkTestObj = sysobj.createTestStep('ExecuteCmd')
                                     speedResult, speedDetails = doSysutilExecuteCommand(tdkTestObj, speedCmd)
 
-                                    if expectedresult in speedResult and "100" in speedDetails:
+                                    if expectedresult in speedResult and speedDetails.strip() == "100":
                                         tdkTestObj.setResultStatus("SUCCESS")
                                         print("ACTUAL RESULT %d: DUT kernel link speed is %s" % (step, speedDetails))
                                         print("[TEST EXECUTION RESULT] : SUCCESS")

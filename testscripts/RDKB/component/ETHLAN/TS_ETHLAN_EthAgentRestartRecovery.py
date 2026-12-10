@@ -153,9 +153,9 @@ if "SUCCESS" in loadmodulestatus.upper() and "SUCCESS" in loadmodulestatus1.uppe
                                 print("EXPECTED RESULT %d : CcspEthAgent should restart without error" %step)
                                 print("Command : %s" %cmd)
                                 tdkTestObj = sysobj.createTestStep('ExecuteCmd')
-                                actualresult, details = doSysutilExecuteCommand(tdkTestObj, cmd)
+                                actualresult, details = doSysutilExecuteCommand(tdkTestObj, cmd + " 2>&1; echo EXIT_STATUS:$?")
 
-                                if expectedresult in actualresult:
+                                if expectedresult in actualresult and details.strip() == "EXIT_STATUS:0":
                                     tdkTestObj.setResultStatus("SUCCESS")
                                     print("Restart command issued successfully. Details : %s" %details)
                                     # Confirmed addition : positively confirm the process actually came back up
@@ -215,9 +215,19 @@ if "SUCCESS" in loadmodulestatus.upper() and "SUCCESS" in loadmodulestatus1.uppe
                     else:
                         print("\nEnable precondition could not be established, cannot proceed with further steps")
 
-                    # CLEANUP : Post Condition only requires CcspEthAgent running, which the process-restart check already confirms.
-                    # No Enable revert is required (the Enable check sets a precondition state, not a test-induced change).
-                    print("\nCLEANUP : No additional cleanup required beyond CcspEthAgent running, confirmed earlier")
+                    # Cleanup: recover the Ethernet agent if the restart left it inactive.
+                    print("\nCLEANUP : Ensure CcspEthAgent is running")
+                    tdkTestObj = sysobj.createTestStep('ExecuteCmd')
+                    cleanupCmd = ("systemctl is-active --quiet CcspEthAgent.service || "
+                                  "systemctl start CcspEthAgent.service; "
+                                  "systemctl is-active --quiet CcspEthAgent.service; echo EXIT_STATUS:$?")
+                    cleanupResult, cleanupDetails = doSysutilExecuteCommand(tdkTestObj, cleanupCmd)
+                    if expectedresult in cleanupResult and cleanupDetails.strip() == "EXIT_STATUS:0":
+                        tdkTestObj.setResultStatus("SUCCESS")
+                        print("CLEANUP : CcspEthAgent is active")
+                    else:
+                        tdkTestObj.setResultStatus("FAILURE")
+                        print("CLEANUP : Failed to recover CcspEthAgent : %s" %cleanupDetails)
                 else:
                     tdkTestObj.setResultStatus("FAILURE")
                     print("ACTUAL RESULT %d : CLIENT_IP %s is NOT in the same DHCP range as LAN_GATEWAY_IP %s" %(step, CLIENT_IP, LAN_GATEWAY_IP))

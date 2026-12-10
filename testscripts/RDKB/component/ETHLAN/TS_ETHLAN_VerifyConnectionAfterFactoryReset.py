@@ -107,50 +107,82 @@ if "SUCCESS" in loadmodulestatus.upper() and "SUCCESS" in loadmodulestatus1.uppe
                         sysobj.restorePreviousStateAfterReboot()
                         sleep(300)
 
-                        # Check the Ethernet interface Status is Up after Factory Reset
+                        # Re-read the LAN gateway IP after Factory Reset in case the DUT came back up
+                        # on a different LAN subnet than before the reset
                         step = step + 1
-                        print("\nTEST STEP %d: Check Device.Ethernet.Interface.{i}.Status after Factory Reset" % step)
-                        print("EXPECTED RESULT %d: Status should be Up" % step)
-                        tdkTestObj = tr181obj.createTestStep('TDKB_TR181Stub_Get')
-                        statusResult, ifStatus = getTR181Value(tdkTestObj, "%s.Status" % ifParam)
+                        print("\nTEST STEP %d: Re-read the LAN gateway IP after Factory Reset" % step)
+                        print("EXPECTED RESULT %d: LAN gateway IP should be retrieved" % step)
+                        tdkTestObj, gwResult, lanGatewayIp = getParameterValue(obj, param)
 
-                        if expectedresult in statusResult and ifStatus == "Up":
+                        if expectedresult in gwResult and lanGatewayIp:
                             tdkTestObj.setResultStatus("SUCCESS")
-                            print("ACTUAL RESULT %d: Status is %s" % (step, ifStatus))
+                            print("ACTUAL RESULT %d: LAN gateway IP after Factory Reset is %s" % (step, lanGatewayIp))
                             print("[TEST EXECUTION RESULT] : SUCCESS")
 
-                            # Gateway ping should succeed with 0% packet loss
+                            # Renew/retrieve the LAN client IP in the (possibly new) subnet
                             step = step + 1
-                            print("\nTEST STEP %d: Ping the LAN gateway %s from the LAN client" % (step, lanGatewayIp))
-                            print("EXPECTED RESULT %d: Gateway ping should succeed with 0%% packet loss" % step)
-                            status = verifyNetworkConnectivity(lanGatewayIp, "PING_TO_HOST", clientIp, lanGatewayIp, "LAN")
+                            print("\nTEST STEP %d: Renew the LAN client IP address after Factory Reset" % step)
+                            print("EXPECTED RESULT %d: LAN client IP address should be retrieved" % step)
+                            renewStatus = clientConnect("LAN")
+                            clientIp = getLanIPAddress(tdkbE2EUtility.lan_interface)
 
-                            if expectedresult in status:
+                            if "SUCCESS" in renewStatus and clientIp:
                                 tdkTestObj.setResultStatus("SUCCESS")
-                                print("ACTUAL RESULT %d: Gateway ping succeeded with 0%% packet loss" % step)
+                                print("ACTUAL RESULT %d: LAN client IP after Factory Reset is %s" % (step, clientIp))
                                 print("[TEST EXECUTION RESULT] : SUCCESS")
 
-                                # Internet ping should succeed with 0% packet loss
+                                # Check the Ethernet interface Status is Up after Factory Reset
                                 step = step + 1
-                                print("\nTEST STEP %d: Ping an internet host from the LAN client" % step)
-                                print("EXPECTED RESULT %d: Internet ping should succeed with 0%% packet loss" % step)
-                                status = verifyNetworkConnectivity(tdkbE2EUtility.network_ip, "PING_TO_HOST", clientIp, lanGatewayIp, "LAN")
+                                print("\nTEST STEP %d: Check Device.Ethernet.Interface.{i}.Status after Factory Reset" % step)
+                                print("EXPECTED RESULT %d: Status should be Up" % step)
+                                tdkTestObj = tr181obj.createTestStep('TDKB_TR181Stub_Get')
+                                statusResult, ifStatus = getTR181Value(tdkTestObj, "%s.Status" % ifParam)
 
-                                if expectedresult in status:
+                                if expectedresult in statusResult and ifStatus == "Up":
                                     tdkTestObj.setResultStatus("SUCCESS")
-                                    print("ACTUAL RESULT %d: Internet ping succeeded with 0%% packet loss" % step)
+                                    print("ACTUAL RESULT %d: Status is %s" % (step, ifStatus))
                                     print("[TEST EXECUTION RESULT] : SUCCESS")
+
+                                    # Gateway ping should succeed with 0% packet loss
+                                    step = step + 1
+                                    print("\nTEST STEP %d: Ping the LAN gateway %s from the LAN client" % (step, lanGatewayIp))
+                                    print("EXPECTED RESULT %d: Gateway ping should succeed with 0%% packet loss" % step)
+                                    status = verifyNetworkConnectivity(lanGatewayIp, "PING_TO_HOST", clientIp, lanGatewayIp, "LAN")
+
+                                    if expectedresult in status:
+                                        tdkTestObj.setResultStatus("SUCCESS")
+                                        print("ACTUAL RESULT %d: Gateway ping succeeded with 0%% packet loss" % step)
+                                        print("[TEST EXECUTION RESULT] : SUCCESS")
+
+                                        # Internet ping should succeed with 0% packet loss
+                                        step = step + 1
+                                        print("\nTEST STEP %d: Ping an internet host from the LAN client" % step)
+                                        print("EXPECTED RESULT %d: Internet ping should succeed with 0%% packet loss" % step)
+                                        status = verifyNetworkConnectivity(tdkbE2EUtility.network_ip, "PING_TO_HOST", clientIp, lanGatewayIp, "LAN")
+
+                                        if expectedresult in status:
+                                            tdkTestObj.setResultStatus("SUCCESS")
+                                            print("ACTUAL RESULT %d: Internet ping succeeded with 0%% packet loss" % step)
+                                            print("[TEST EXECUTION RESULT] : SUCCESS")
+                                        else:
+                                            tdkTestObj.setResultStatus("FAILURE")
+                                            print("ACTUAL RESULT %d: Internet ping failed : %s" % (step, status))
+                                            print("[TEST EXECUTION RESULT] : FAILURE")
+                                    else:
+                                        tdkTestObj.setResultStatus("FAILURE")
+                                        print("ACTUAL RESULT %d: Gateway ping failed : %s" % (step, status))
+                                        print("[TEST EXECUTION RESULT] : FAILURE")
                                 else:
                                     tdkTestObj.setResultStatus("FAILURE")
-                                    print("ACTUAL RESULT %d: Internet ping failed : %s" % (step, status))
+                                    print("ACTUAL RESULT %d: Status is %s" % (step, ifStatus))
                                     print("[TEST EXECUTION RESULT] : FAILURE")
                             else:
                                 tdkTestObj.setResultStatus("FAILURE")
-                                print("ACTUAL RESULT %d: Gateway ping failed : %s" % (step, status))
+                                print("ACTUAL RESULT %d: Failed to renew LAN client IP after Factory Reset : %s" % (step, clientIp))
                                 print("[TEST EXECUTION RESULT] : FAILURE")
                         else:
                             tdkTestObj.setResultStatus("FAILURE")
-                            print("ACTUAL RESULT %d: Status is %s" % (step, ifStatus))
+                            print("ACTUAL RESULT %d: Failed to re-read LAN gateway IP after Factory Reset : %s" % (step, lanGatewayIp))
                             print("[TEST EXECUTION RESULT] : FAILURE")
                     else:
                         tdkTestObj.setResultStatus("FAILURE")
