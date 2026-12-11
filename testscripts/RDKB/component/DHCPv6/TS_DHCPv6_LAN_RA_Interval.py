@@ -22,8 +22,13 @@ from functools import partial
 
 import tdklib
 import dhcpv6_support
+import tdkbE2EUtility
+from tdkbE2EUtility import (
+    clientConnect as connect_client,
+    clientDisconnect as disconnect_client,
+)
 from dhcpv6_support import (
-    create_result_step as initialize_result_step, initialize_client_config,
+    create_result_step as initialize_result_step, load_device_config,
     read_tr181_parameter,
     analyze_capture,
     capture_paths,
@@ -32,7 +37,6 @@ from dhcpv6_support import (
     fetch_to_analyzer,
     start_client_capture,
     stop_client_capture,
-    connect_client, disconnect_client,
 )
 
 sysobj = tdklib.TDKScriptingLibrary("sysutil", "1")
@@ -71,10 +75,13 @@ if all("SUCCESS" in result.upper() for result in load_results):
     tr181obj.setLoadModuleStatus("SUCCESS")
     e2eobj.setLoadModuleStatus("SUCCESS")
     try:
-        config = initialize_client_config(e2eobj)
-        lan_interface = dhcpv6_support.lan_interface
-        max_interval_parameter = dhcpv6_support.dhcpv6_lan_ra_max_interval_param
-        lifetime_parameter = dhcpv6_support.dhcpv6_lan_ra_default_lifetime_param
+        parse_status = tdkbE2EUtility.parseDeviceConfig(e2eobj)
+        if parse_status != "SUCCESS":
+            raise RuntimeError("Unable to parse the device configuration")
+        config = load_device_config(e2eobj)
+        lan_interface = tdkbE2EUtility.lan_interface
+        max_interval_parameter = tdkbE2EUtility.dhcpv6_lan_ra_max_interval_param
+        lifetime_parameter = tdkbE2EUtility.dhcpv6_lan_ra_default_lifetime_param
         paths = capture_paths(config, test_name, "LAN")["LAN"]
 
         test_failed = False

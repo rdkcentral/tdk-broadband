@@ -24,6 +24,7 @@ from time import sleep
 
 import tdklib
 import dhcpv6_support
+import tdkbE2EUtility
 from dhcpv6_support import (
     run_dut_command, get_tr181_value as getTR181Value,
     set_tr181_value as setTR181Value, evaluate_pd_capture_report,
@@ -51,6 +52,9 @@ print(f"[LIB LOAD STATUS] tdkbtr181: {tr181_status}")
 if "SUCCESS" in sys_status.upper() and "SUCCESS" in tr181_status.upper():
     sysobj.setLoadModuleStatus("SUCCESS")
     tr181obj.setLoadModuleStatus("SUCCESS")
+    parse_status = tdkbE2EUtility.parseDeviceConfig(tr181obj)
+    if parse_status != "SUCCESS":
+        raise RuntimeError("Unable to parse the device configuration")
     config = load_device_config(tr181obj)
     captures = capture_paths(config, test_name, "SIMULATOR", "DUT")
     sim_pcap = captures["SIMULATOR"]["pcap"]
@@ -64,7 +68,7 @@ if "SUCCESS" in sys_status.upper() and "SUCCESS" in tr181_status.upper():
     step = 1
     request_param = "Device.DHCPv6.Client.1.RequestPrefixes"
     renew_param = "Device.DHCPv6.Client.1.Renew"
-    prefix_param = dhcpv6_support.dhcpv6_pd_prefix_param
+    prefix_param = tdkbE2EUtility.dhcpv6_pd_prefix_param
     print(f"\nTEST STEP {step}: Resolve active WAN interface.")
     print(f"EXPECTED RESULT {step}: Active WAN interface is available at runtime.")
     interface_obj = tr181obj.createTestStep("TDKB_TR181Stub_Get")
@@ -87,7 +91,7 @@ if "SUCCESS" in sys_status.upper() and "SUCCESS" in tr181_status.upper():
             print(f"\nTEST STEP {step}: Start Simulator WAN capture.")
             print(f"EXPECTED RESULT {step}: Capture starts and its PID is saved.")
             sim_ok, sim_details = run_simulator_command(
-                config, "capture_start", dhcpv6_support.simulator_lan_interface,
+                config, "capture_start", tdkbE2EUtility.simulator_lan_interface,
                 sim_pcap, sim_pid, "(udp port 546 or udp port 547) or icmp6",
             )
             sim_started = sim_ok
@@ -180,7 +184,7 @@ if "SUCCESS" in sys_status.upper() and "SUCCESS" in tr181_status.upper():
                                         test_failed = test_failed or not fetch_ok
                                         print(f"ACTUAL RESULT {step}: {'Capture copied' if fetch_ok else 'Copy failed: ' + fetch_details}")
                                         print(f"[TEST EXECUTION RESULT] : {'SUCCESS' if fetch_ok else 'FAILURE'}\n")
-                                    expected_pool = dhcpv6_support.simulator_pd_pool
+                                    expected_pool = tdkbE2EUtility.simulator_pd_pool
                                     for source, analyzer_pcap, title, expectation in (
                                         ("SIMULATOR", analyzer_sim_pcap, "Analyze Simulator IA_PD Reply.",
                                          "Reply contains an IA_PD prefix in the configured pool with positive lifetimes."),

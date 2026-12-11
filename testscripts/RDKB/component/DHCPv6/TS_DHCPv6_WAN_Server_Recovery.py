@@ -23,6 +23,7 @@ from time import sleep
 
 import tdklib
 import dhcpv6_support
+import tdkbE2EUtility
 from dhcpv6_support import (
     run_dut_command, get_tr181_value as getTR181Value,
     set_tr181_value as setTR181Value, evaluate_outage_report,
@@ -69,14 +70,17 @@ if "SUCCESS" in sys_status.upper() and "SUCCESS" in tr181_status.upper():
     interface_obj = tr181obj.createTestStep("TDKB_TR181Stub_Get")
 
     try:
+        parse_status = tdkbE2EUtility.parseDeviceConfig(tr181obj)
+        if parse_status != "SUCCESS":
+            raise RuntimeError("Unable to parse the device configuration")
         config = load_device_config(tr181obj)
-        outage_seconds = int(dhcpv6_support.dhcpv6_outage_observe_sec)
-        recovery_seconds = int(dhcpv6_support.dhcpv6_recovery_observe_sec)
-        dib_conf = dhcpv6_support.simulator_dib_conf
-        iana_pool = dhcpv6_support.simulator_ia_na_pool
-        pd_pool = dhcpv6_support.simulator_pd_pool
-        simulator_interface = dhcpv6_support.simulator_lan_interface
-        pool = ipaddress.IPv6Network(dhcpv6_support.simulator_ia_na_pool, strict=False)
+        outage_seconds = int(tdkbE2EUtility.dhcpv6_outage_observe_sec)
+        recovery_seconds = int(tdkbE2EUtility.dhcpv6_recovery_observe_sec)
+        dib_conf = tdkbE2EUtility.simulator_dib_conf
+        iana_pool = tdkbE2EUtility.simulator_ia_na_pool
+        pd_pool = tdkbE2EUtility.simulator_pd_pool
+        simulator_interface = tdkbE2EUtility.simulator_lan_interface
+        pool = ipaddress.IPv6Network(tdkbE2EUtility.simulator_ia_na_pool, strict=False)
         outage = capture_paths(config, test_name, "SIMULATOR")["SIMULATOR"]
         recovery = capture_paths(config, test_name, "SIMULATOR")["SIMULATOR"]
 

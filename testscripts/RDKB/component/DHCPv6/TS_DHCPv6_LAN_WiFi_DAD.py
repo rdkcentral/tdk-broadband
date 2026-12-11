@@ -22,8 +22,15 @@ from time import sleep
 
 import tdklib
 import dhcpv6_support
+import tdkbE2EUtility
+from tdkbE2EUtility import (
+    clientConnect as connect_client,
+    clientDisconnect as disconnect_client,
+    wlanConnectWifiSsid as connect_wifi_client,
+    wlanDisconnectWifiSsid as disconnect_wifi_client,
+)
 from dhcpv6_support import (
-    create_result_step as initialize_result_step, initialize_client_config,
+    create_result_step as initialize_result_step, load_device_config,
     analyze_capture,
     capture_paths,
     cleanup_analyzer_capture,
@@ -36,7 +43,6 @@ from dhcpv6_support import (
     fetch_to_analyzer,
     start_client_capture,
     stop_client_capture,
-    connect_client, disconnect_client, connect_wifi_client, disconnect_wifi_client,
 )
 
 sysobj = tdklib.TDKScriptingLibrary("sysutil", "1")
@@ -63,12 +69,15 @@ if all("SUCCESS" in result.upper() for result in load_results):
     sysobj.setLoadModuleStatus("SUCCESS")
     e2eobj.setLoadModuleStatus("SUCCESS")
     try:
-        config = initialize_client_config(e2eobj)
+        parse_status = tdkbE2EUtility.parseDeviceConfig(e2eobj)
+        if parse_status != "SUCCESS":
+            raise RuntimeError("Unable to parse the device configuration")
+        config = load_device_config(e2eobj)
 
-        lan_interface = dhcpv6_support.lan_interface
-        wlan_interface = dhcpv6_support.wlan_interface
-        wlan_ssid = dhcpv6_support.mlo_ssid
-        wlan_password = dhcpv6_support.mlo_password
+        lan_interface = tdkbE2EUtility.lan_interface
+        wlan_interface = tdkbE2EUtility.wlan_interface
+        wlan_ssid = tdkbE2EUtility.mlo_ssid
+        wlan_password = tdkbE2EUtility.mlo_password
         lan_paths = capture_paths(config, test_name, "LAN")["LAN"]
         wlan_paths = capture_paths(config, test_name, "WLAN")["WLAN"]
         clients = [
@@ -81,7 +90,7 @@ if all("SUCCESS" in result.upper() for result in load_results):
                 "connected": False,
                 "capture_attempted": False,
                 "capture_active": False,
-                "settings": None,
+                "settings": [],
                 "settings_changed": False,
                 "settings_restored": True,
             },
@@ -94,7 +103,7 @@ if all("SUCCESS" in result.upper() for result in load_results):
                 "connected": False,
                 "capture_attempted": False,
                 "capture_active": False,
-                "settings": None,
+                "settings": [],
                 "settings_changed": False,
                 "settings_restored": True,
             },

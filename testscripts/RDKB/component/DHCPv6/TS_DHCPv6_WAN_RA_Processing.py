@@ -23,6 +23,7 @@ from time import sleep
 
 import tdklib
 import dhcpv6_support
+import tdkbE2EUtility
 from dhcpv6_support import (
     run_dut_command, get_tr181_value as getTR181Value,
     analyze_capture, capture_paths, cleanup_analyzer_capture,
@@ -58,15 +59,18 @@ if "SUCCESS" in sys_status.upper() and "SUCCESS" in tr181_status.upper():
     interface_obj = tr181obj.createTestStep("TDKB_TR181Stub_Get")
 
     try:
+        parse_status = tdkbE2EUtility.parseDeviceConfig(tr181obj)
+        if parse_status != "SUCCESS":
+            raise RuntimeError("Unable to parse the device configuration")
         config = load_device_config(tr181obj)
-        simulator_interface = dhcpv6_support.simulator_lan_interface
-        dib_conf = dhcpv6_support.simulator_dib_conf
-        radvd_conf = dhcpv6_support.simulator_radvd_conf
-        iana_pool = dhcpv6_support.simulator_ia_na_pool
-        pd_pool = dhcpv6_support.simulator_pd_pool
-        expected_prefix = dhcpv6_support.simulator_ra_prefix
-        expected_lifetime = int(dhcpv6_support.simulator_ra_router_lifetime)
-        pool = ipaddress.IPv6Network(dhcpv6_support.simulator_ia_na_pool, strict=False)
+        simulator_interface = tdkbE2EUtility.simulator_lan_interface
+        dib_conf = tdkbE2EUtility.simulator_dib_conf
+        radvd_conf = tdkbE2EUtility.simulator_radvd_conf
+        iana_pool = tdkbE2EUtility.simulator_ia_na_pool
+        pd_pool = tdkbE2EUtility.simulator_pd_pool
+        expected_prefix = tdkbE2EUtility.simulator_ra_prefix
+        expected_lifetime = int(tdkbE2EUtility.simulator_ra_router_lifetime)
+        pool = ipaddress.IPv6Network(tdkbE2EUtility.simulator_ia_na_pool, strict=False)
         paths = capture_paths(config, test_name, "SIMULATOR")["SIMULATOR"]
 
         print(f"\nTEST STEP {step}: Resolve active WAN interface.")

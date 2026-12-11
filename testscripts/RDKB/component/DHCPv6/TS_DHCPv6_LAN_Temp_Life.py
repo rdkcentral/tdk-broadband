@@ -24,6 +24,11 @@ import time
 
 import tdklib
 import dhcpv6_support
+import tdkbE2EUtility
+from tdkbE2EUtility import (
+    clientConnect as connect_client,
+    clientDisconnect as disconnect_client,
+)
 from dhcpv6_support import (
     analyze_capture,
     capture_paths,
@@ -36,11 +41,9 @@ from dhcpv6_support import (
     client_sysctl_get,
     client_sysctl_set,
     client_wait_global_address,
-    connect_client,
     create_result_step,
-    disconnect_client,
     fetch_to_analyzer,
-    initialize_client_config,
+    load_device_config,
     start_client_capture,
     stop_client_capture,
 )
@@ -72,8 +75,11 @@ if all("SUCCESS" in result.upper() for result in load_results):
     sysobj.setLoadModuleStatus("SUCCESS")
     e2eobj.setLoadModuleStatus("SUCCESS")
     try:
-        config = initialize_client_config(e2eobj)
-        lan_interface = dhcpv6_support.lan_interface
+        parse_status = tdkbE2EUtility.parseDeviceConfig(e2eobj)
+        if parse_status != "SUCCESS":
+            raise RuntimeError("Unable to parse the device configuration")
+        config = load_device_config(e2eobj)
+        lan_interface = tdkbE2EUtility.lan_interface
         if not lan_interface:
             raise ValueError("Configure LAN_INTERFACE in the active device config")
         paths = capture_paths(config, test_name, "LAN")["LAN"]
@@ -155,7 +161,7 @@ if all("SUCCESS" in result.upper() for result in load_results):
             refresh_ok, refresh_details, refresh_rc = client_refresh_network(
                 lan_interface, source="LAN",
             )
-            wait_seconds = int(dhcpv6_support.slaac_wait_sec or "30")
+            wait_seconds = int(tdkbE2EUtility.slaac_wait_sec or "30")
             wait_ok, wait_details, wait_rc = client_wait_global_address(
                 lan_interface, wait_seconds,
             )
@@ -214,7 +220,7 @@ if all("SUCCESS" in result.upper() for result in load_results):
                 solicitation_ok, solicitation_details, solicitation_rc = (
                     client_router_solicit(lan_interface)
                 )
-                wait_seconds = int(dhcpv6_support.slaac_wait_sec or "30")
+                wait_seconds = int(tdkbE2EUtility.slaac_wait_sec or "30")
                 wait_ok, wait_details, wait_rc = client_wait_global_address(
                     lan_interface, wait_seconds,
                 )

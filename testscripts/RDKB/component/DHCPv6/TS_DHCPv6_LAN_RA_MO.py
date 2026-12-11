@@ -23,16 +23,19 @@ import time
 
 import tdklib
 import dhcpv6_support
+import tdkbE2EUtility
+from tdkbE2EUtility import (
+    clientConnect as connect_client,
+    clientDisconnect as disconnect_client,
+)
 from dhcpv6_support import (
     analyze_capture,
     capture_paths,
     cleanup_analyzer_capture,
     cleanup_client_capture,
-    connect_client,
     create_result_step,
-    disconnect_client,
     fetch_to_analyzer,
-    initialize_client_config,
+    load_device_config,
     read_tr181_parameter,
     start_client_capture,
     stop_client_capture,
@@ -72,8 +75,11 @@ if all("SUCCESS" in result.upper() for result in load_results):
     e2eobj.setLoadModuleStatus("SUCCESS")
     tr181obj.setLoadModuleStatus("SUCCESS")
     try:
-        config = initialize_client_config(e2eobj)
-        lan_interface = dhcpv6_support.lan_interface
+        parse_status = tdkbE2EUtility.parseDeviceConfig(e2eobj)
+        if parse_status != "SUCCESS":
+            raise RuntimeError("Unable to parse the device configuration")
+        config = load_device_config(e2eobj)
+        lan_interface = tdkbE2EUtility.lan_interface
         if not lan_interface:
             raise ValueError("Configure LAN_INTERFACE in the active device config")
         paths = capture_paths(config, test_name, "LAN")["LAN"]

@@ -24,10 +24,15 @@ from time import sleep
 
 import tdklib
 import dhcpv6_support
+import tdkbE2EUtility
+from tdkbE2EUtility import (
+    clientConnect as connect_client,
+    clientDisconnect as disconnect_client,
+)
 from dhcpv6_support import (
     run_dut_command, get_tr181_value as getTR181Value,
     start_client_capture, stop_client_capture, cleanup_client_capture,
-    initialize_client_config,
+    load_device_config,
     analyze_capture, capture_paths, cleanup_analyzer_capture,
     dut_iana_address_command, evaluate_iana_report,
     client_global_addresses, client_default_route, client_router_solicit,
@@ -35,7 +40,6 @@ from dhcpv6_support import (
     fetch_to_analyzer, installed_iana_addresses,
     run_simulator_command, validate_slaac_state,
     in_network,
-    connect_client, disconnect_client,
 )
 
 
@@ -75,19 +79,22 @@ if "SUCCESS" in sys_status.upper() and "SUCCESS" in tr181_status.upper():
     interface_obj = tr181obj.createTestStep("TDKB_TR181Stub_Get")
 
     try:
-        config = initialize_client_config(tr181obj)
-        dib_conf = dhcpv6_support.simulator_dib_conf
-        iana_pool = dhcpv6_support.simulator_ia_na_pool
-        pd_pool = dhcpv6_support.simulator_pd_pool
-        simulator_interface = dhcpv6_support.simulator_lan_interface
-        lan_interface = dhcpv6_support.lan_interface
-        dut_lan = dhcpv6_support.dut_lan_interface
-        prefix_param = dhcpv6_support.dhcpv6_pd_prefix_param
-        wan_target = dhcpv6_support.wan_ipv6_target
-        lan_target = dhcpv6_support.lan_ipv6_target
+        parse_status = tdkbE2EUtility.parseDeviceConfig(tr181obj)
+        if parse_status != "SUCCESS":
+            raise RuntimeError("Unable to parse the device configuration")
+        config = load_device_config(tr181obj)
+        dib_conf = tdkbE2EUtility.simulator_dib_conf
+        iana_pool = tdkbE2EUtility.simulator_ia_na_pool
+        pd_pool = tdkbE2EUtility.simulator_pd_pool
+        simulator_interface = tdkbE2EUtility.simulator_lan_interface
+        lan_interface = tdkbE2EUtility.lan_interface
+        dut_lan = tdkbE2EUtility.dut_lan_interface
+        prefix_param = tdkbE2EUtility.dhcpv6_pd_prefix_param
+        wan_target = tdkbE2EUtility.wan_ipv6_target
+        lan_target = tdkbE2EUtility.lan_ipv6_target
         slaac_wait_sec = int(getattr(dhcpv6_support, "slaac_wait_sec", "30"))
-        pool = ipaddress.IPv6Network(dhcpv6_support.simulator_ia_na_pool, strict=False)
-        pd_network = ipaddress.IPv6Network(dhcpv6_support.simulator_pd_pool, strict=False)
+        pool = ipaddress.IPv6Network(tdkbE2EUtility.simulator_ia_na_pool, strict=False)
+        pd_network = ipaddress.IPv6Network(tdkbE2EUtility.simulator_pd_pool, strict=False)
         captures = capture_paths(config, test_name, "SIMULATOR", "LAN")
         sim = captures["SIMULATOR"]
         lan = captures["LAN"]

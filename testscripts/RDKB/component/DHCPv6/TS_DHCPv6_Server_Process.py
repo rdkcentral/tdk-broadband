@@ -23,9 +23,9 @@ from functools import partial
 import tdklib
 import tdkbE2EUtility
 import dhcpv6_support
+from tdkutility import doSysutilExecuteCommand
 from dhcpv6_support import (
     load_device_config, read_tr181_parameter as read_parameter,
-    execute_dut_step as doSysutilExecuteCommand,
 )
 
 
@@ -52,12 +52,12 @@ if tr181_module_loaded and sys_module_loaded:
     tr181obj.setLoadModuleStatus("SUCCESS")
     sysobj.setLoadModuleStatus("SUCCESS")
     try:
-        config_section = load_device_config(tr181obj)
         parse_status = tdkbE2EUtility.parseDeviceConfig(tr181obj)
         print(f'[CONFIG LOAD STATUS] {parse_status!s}')
+        config_section = load_device_config(tr181obj)
 
         if "SUCCESS" in str(parse_status).upper():
-            pool_instance = int(dhcpv6_support.dhcpv6_server_pool_instance)
+            pool_instance = int(tdkbE2EUtility.dhcpv6_server_pool_instance)
             print(f'\nTEST STEP {step:d}: Read DHCPv6 server and selected pool state')
             print(f'EXPECTED RESULT {step:d}: Configured pool instance is valid; server and pool are enabled')
             if pool_instance > 0:

@@ -25,9 +25,10 @@ from functools import partial
 import tdklib
 import tdkbE2EUtility
 import dhcpv6_support
+from tdkutility import doSysutilExecuteCommand
 from dhcpv6_support import (
     load_device_config, read_tr181_parameter as read_parameter,
-    execute_dut_step as doSysutilExecuteCommand, configured_path,
+    configured_path,
 )
 
 
@@ -53,12 +54,12 @@ if tr181_module_loaded and sys_module_loaded:
     tr181obj.setLoadModuleStatus("SUCCESS")
     sysobj.setLoadModuleStatus("SUCCESS")
     try:
-        config_section = load_device_config(tr181obj)
         parse_status = tdkbE2EUtility.parseDeviceConfig(tr181obj)
         print(f'[CONFIG LOAD STATUS] {parse_status!s}')
+        config_section = load_device_config(tr181obj)
 
         if "SUCCESS" in str(parse_status).upper():
-            client_instance = int(dhcpv6_support.dhcpv6_client_instance)
+            client_instance = int(tdkbE2EUtility.dhcpv6_client_instance)
             print(f'\nTEST STEP {step:d}: Confirm the firmware-selected WAN DHCPv6 client instance')
             print(f'EXPECTED RESULT {step:d}: A positive client instance is configured and the active WAN interface is readable')
             tdk_test_obj, instance_get_status, active_interface = read_tr181_parameter(

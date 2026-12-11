@@ -25,8 +25,13 @@ from time import sleep
 
 import tdklib
 import dhcpv6_support
+import tdkbE2EUtility
+from tdkbE2EUtility import (
+    clientConnect as connect_client,
+    clientDisconnect as disconnect_client,
+)
 from dhcpv6_support import (
-    run_dut_command, get_tr181_value, initialize_client_config,
+    run_dut_command, get_tr181_value, load_device_config,
     start_client_capture, stop_client_capture, cleanup_client_capture,
     analyze_capture, capture_paths, cleanup_analyzer_capture,
     dut_capture_check_command, dut_capture_cleanup_command,
@@ -36,7 +41,6 @@ from dhcpv6_support import (
     client_refresh_network,
     fetch_to_analyzer,
     validate_slaac_state,
-    connect_client, disconnect_client,
 )
 
 
@@ -56,10 +60,13 @@ print(f"[LIB LOAD STATUS] tdkbtr181: {tr181_status}")
 if "SUCCESS" in sys_status.upper() and "SUCCESS" in tr181_status.upper():
     sysobj.setLoadModuleStatus("SUCCESS")
     tr181obj.setLoadModuleStatus("SUCCESS")
-    config = initialize_client_config(tr181obj)
-    interface = dhcpv6_support.lan_interface
-    dut_lan = dhcpv6_support.dut_lan_interface
-    prefix_param = dhcpv6_support.dhcpv6_pd_prefix_param
+    parse_status = tdkbE2EUtility.parseDeviceConfig(tr181obj)
+    if parse_status != "SUCCESS":
+        raise RuntimeError("Unable to parse the device configuration")
+    config = load_device_config(tr181obj)
+    interface = tdkbE2EUtility.lan_interface
+    dut_lan = tdkbE2EUtility.dut_lan_interface
+    prefix_param = tdkbE2EUtility.dhcpv6_pd_prefix_param
     captures = capture_paths(config, test_name, "LAN", "DUT")
     client_pcap = captures["LAN"]["pcap"]
     client_pid = captures["LAN"]["pid"]

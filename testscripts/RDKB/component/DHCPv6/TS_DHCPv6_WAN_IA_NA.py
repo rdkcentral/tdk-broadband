@@ -23,6 +23,7 @@ from time import sleep
 
 import tdklib
 import dhcpv6_support
+import tdkbE2EUtility
 from dhcpv6_support import (
     run_dut_command, get_tr181_value as getTR181Value,
     set_tr181_value as setTR181Value,
@@ -49,6 +50,9 @@ print(f"[LIB LOAD STATUS] tdkbtr181: {tr181_status}")
 if "SUCCESS" in sys_status.upper() and "SUCCESS" in tr181_status.upper():
     sysobj.setLoadModuleStatus("SUCCESS")
     tr181obj.setLoadModuleStatus("SUCCESS")
+    parse_status = tdkbE2EUtility.parseDeviceConfig(tr181obj)
+    if parse_status != "SUCCESS":
+        raise RuntimeError("Unable to parse the device configuration")
     config = load_device_config(tr181obj)
     captures = capture_paths(config, test_name, "SIMULATOR")
     pcap = captures["SIMULATOR"]["pcap"]
@@ -63,11 +67,11 @@ if "SUCCESS" in sys_status.upper() and "SUCCESS" in tr181_status.upper():
     enable_param = "Device.DHCPv6.Client.1.Enable"
     step = 1
 
-    dib_conf = dhcpv6_support.simulator_dib_conf
-    iana_pool = dhcpv6_support.simulator_ia_na_pool
-    pd_pool = dhcpv6_support.simulator_pd_pool
-    simulator_interface = dhcpv6_support.simulator_lan_interface
-    pool = ipaddress.IPv6Network(dhcpv6_support.simulator_ia_na_pool, strict=False)
+    dib_conf = tdkbE2EUtility.simulator_dib_conf
+    iana_pool = tdkbE2EUtility.simulator_ia_na_pool
+    pd_pool = tdkbE2EUtility.simulator_pd_pool
+    simulator_interface = tdkbE2EUtility.simulator_lan_interface
+    pool = ipaddress.IPv6Network(tdkbE2EUtility.simulator_ia_na_pool, strict=False)
     original_enable = ""
     interface_obj = tr181obj.createTestStep("TDKB_TR181Stub_Get")
 

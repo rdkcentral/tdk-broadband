@@ -22,6 +22,7 @@ from time import sleep
 
 import tdklib
 import dhcpv6_support
+import tdkbE2EUtility
 from dhcpv6_support import (
     run_dut_command, get_tr181_value, evaluate_bounce_report,
     analyze_capture, capture_paths, cleanup_analyzer_capture,
@@ -65,6 +66,9 @@ if "SUCCESS" in sys_status.upper() and "SUCCESS" in tr181_status.upper():
     interface_obj = tr181obj.createTestStep("TDKB_TR181Stub_Get")
 
     try:
+        parse_status = tdkbE2EUtility.parseDeviceConfig(tr181obj)
+        if parse_status != "SUCCESS":
+            raise RuntimeError("Unable to parse the device configuration")
         config = load_device_config(tr181obj)
         captures = capture_paths(config, test_name, "SIMULATOR", "DUT")
         sim = captures["SIMULATOR"]
@@ -88,7 +92,7 @@ if "SUCCESS" in sys_status.upper() and "SUCCESS" in tr181_status.upper():
             print(f"\nTEST STEP {step}: Start Simulator WAN capture.")
             print(f"EXPECTED RESULT {step}: Capture starts and its PID is saved.")
             sim_ok, sim_details = run_simulator_command(
-                config, "capture_start", dhcpv6_support.simulator_lan_interface,
+                config, "capture_start", tdkbE2EUtility.simulator_lan_interface,
                 sim["pcap"], sim["pid"], "(udp port 546 or udp port 547) or icmp6",
             )
             sim_started = sim_ok
