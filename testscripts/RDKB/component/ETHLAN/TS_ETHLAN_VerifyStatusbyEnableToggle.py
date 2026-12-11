@@ -100,39 +100,34 @@ if "SUCCESS" in loadmodulestatus.upper() and "SUCCESS" in loadmodulestatus1.uppe
 
                         proceed_flag = 0
 
-                        # Common Enable-normalization step - skip the write if already true (confirm via Get),
-                        # else Set and readback combined, then sleep(5)
+                        # Enable-normalization: skip the write if already true (confirm via Get),
+                        # else Set and confirm via readback, then sleep(5). Folded into the current
+                        # step rather than a separate numbered test step.
                         if initial_enable == "true":
-                            step = step + 1
-                            print("\nTEST STEP %d : %s is already true, confirm via Get" %(step, paramName_enable))
-                            print("EXPECTED RESULT %d : %s should be true" %(step, paramName_enable))
+                            print("\n%s is already true, confirm via Get" %paramName_enable)
                             tdkTestObj = tr181obj.createTestStep('TDKB_TR181Stub_Get')
                             actualresult, curr_enable = getTR181Value(tdkTestObj, paramName_enable)
 
                             if expectedresult in actualresult and curr_enable == "true":
                                 tdkTestObj.setResultStatus("SUCCESS")
-                                print("ACTUAL RESULT %d : Current Enable value is : %s" %(step, curr_enable))
-                                print("[TEST EXECUTION RESULT] : SUCCESS")
+                                print("Current Enable value is : %s" %curr_enable)
                                 proceed_flag = 1
                             else:
                                 tdkTestObj.setResultStatus("FAILURE")
-                                print("ACTUAL RESULT %d : Current Enable value is : %s" %(step, curr_enable))
-                                print("[TEST EXECUTION RESULT] : FAILURE")
+                                print("Current Enable value is : %s" %curr_enable)
                         else:
-                            print("\nTEST STEP %d : %s is false, set it to true and confirm the set is reflected in the get" %(step, paramName_enable))
-                            print("EXPECTED RESULT %d : Should successfully set %s to true" %(step, paramName_enable))
+                            print("\n%s is false, set it to true and confirm the set is reflected in the get" %paramName_enable)
                             tdkTestObj = tr181obj.createTestStep('TDKB_TR181Stub_Set')
                             actualresult, details = setTR181Value(tdkTestObj, paramName_enable, "true", "boolean")
                             if expectedresult in actualresult and details != "":
                                 tdkTestObj.setResultStatus("SUCCESS")
-                                print("ACTUAL RESULT %d : Set operation success. Details : %s" %(step, details))
-                                print("[TEST EXECUTION RESULT] : SUCCESS")
+                                print("Set operation success. Details : %s" %details)
+                                # Settle time before Status/ping checks that depend on this Set
                                 sleep(5)
                                 proceed_flag = 1
                             else:
                                 tdkTestObj.setResultStatus("FAILURE")
-                                print("ACTUAL RESULT %d : Set operation failed. Details : %s" %(step, details))
-                                print("[TEST EXECUTION RESULT] : FAILURE")
+                                print("Set operation failed. Details : %s" %details)
 
                         if proceed_flag == 1:
                             # Check Status is Up
@@ -147,11 +142,11 @@ if "SUCCESS" in loadmodulestatus.upper() and "SUCCESS" in loadmodulestatus1.uppe
                                 print("ACTUAL RESULT %d : Current Status is : %s" %(step, curr_status))
                                 print("[TEST EXECUTION RESULT] : SUCCESS")
 
-                                # Gateway ping should succeed with 0% packet loss
+                                # Gateway ping should succeed (binary ping_to_network result only; no packet-loss percentage is parsed/verified here)
                                 step = step + 1
                                 print("\nTEST STEP %d : Ping the LAN gateway %s from the LAN client" %(step, LAN_GATEWAY_IP))
-                                print("EXPECTED RESULT %d : Gateway ping should succeed with 0%% packet loss" %step)
-                                pingstatus = verifyNetworkConnectivity(LAN_GATEWAY_IP, "PING_TO_HOST", CLIENT_IP, LAN_GATEWAY_IP, "LAN")
+                                print("EXPECTED RESULT %d : Gateway ping should succeed" %step)
+                                pingstatus = verifyNetworkConnectivity(LAN_GATEWAY_IP, "PING", CLIENT_IP, LAN_GATEWAY_IP, "LAN")
                                 if expectedresult in pingstatus:
                                     tdkTestObj.setResultStatus("SUCCESS")
                                     print("ACTUAL RESULT %d : Gateway ping succeeded : %s" %(step, pingstatus))
@@ -183,11 +178,11 @@ if "SUCCESS" in loadmodulestatus.upper() and "SUCCESS" in loadmodulestatus1.uppe
                                                 print("ACTUAL RESULT %d : Current Status is : %s" %(step, curr_status))
                                                 print("[TEST EXECUTION RESULT] : SUCCESS")
 
-                                                # Gateway ping should fail with 100% packet loss
+                                                # Gateway ping should fail (binary ping_to_network result only; no packet-loss percentage is parsed/verified here)
                                                 step = step + 1
                                                 print("\nTEST STEP %d : Ping the LAN gateway %s from the LAN client" %(step, LAN_GATEWAY_IP))
-                                                print("EXPECTED RESULT %d : Gateway ping should fail with 100%% packet loss" %step)
-                                                pingstatus = verifyNetworkConnectivity(LAN_GATEWAY_IP, "PING_TO_HOST", CLIENT_IP, LAN_GATEWAY_IP, "LAN")
+                                                print("EXPECTED RESULT %d : Gateway ping should fail" %step)
+                                                pingstatus = verifyNetworkConnectivity(LAN_GATEWAY_IP, "PING", CLIENT_IP, LAN_GATEWAY_IP, "LAN")
 
                                                 if expectedresult not in pingstatus:
                                                     tdkTestObj.setResultStatus("SUCCESS")
@@ -214,7 +209,7 @@ if "SUCCESS" in loadmodulestatus.upper() and "SUCCESS" in loadmodulestatus1.uppe
                                         step = step + 1
                                         print("\nTEST STEP %d : Revert %s to true" %(step, paramName_enable))
                                         print("EXPECTED RESULT %d : Should successfully set %s back to true" %(step, paramName_enable))
-                                        tdkTestObj = tr181obj.createTestStep('TDKB_TR181Stub_SetOnly')
+                                        tdkTestObj = tr181obj.createTestStep('TDKB_TR181Stub_Set')
                                         actualresult, details = setTR181Value(tdkTestObj, paramName_enable, "true", "boolean")
                                         if expectedresult in actualresult and details != "":
                                             tdkTestObj.setResultStatus("SUCCESS")

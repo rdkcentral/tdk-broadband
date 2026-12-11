@@ -22,7 +22,6 @@ from time import sleep
 from tdkutility import *
 from tdkbE2EUtility import *
 from EthlanUtility import *
-import tdkbVariables
 
 # Test components to be used
 obj = tdklib.TDKScriptingLibrary("tdkb_e2e", "1")
@@ -32,9 +31,9 @@ sysobj = tdklib.TDKScriptingLibrary("sysutil", "1")
 # IP and Port of the device - This will be replaced with corresponding DUT IP and Port while executing script
 ip = <ipaddress>
 port = <port>
-obj.configureTestCase(ip,port,'TS_ETHLAN_Verify1000FullThroughputDUTtoClient')
-tr181obj.configureTestCase(ip,port,'TS_ETHLAN_Verify1000FullThroughputDUTtoClient')
-sysobj.configureTestCase(ip,port,'TS_ETHLAN_Verify1000FullThroughputDUTtoClient')
+obj.configureTestCase(ip,port,'TS_ETHLAN_ClientToGWThroughput_100Mbps_FullDuplex')
+tr181obj.configureTestCase(ip,port,'TS_ETHLAN_ClientToGWThroughput_100Mbps_FullDuplex')
+sysobj.configureTestCase(ip,port,'TS_ETHLAN_ClientToGWThroughput_100Mbps_FullDuplex')
 
 loadmodulestatus = obj.getLoadModuleResult()
 loadmodulestatus1 = tr181obj.getLoadModuleResult()
@@ -58,9 +57,9 @@ if "SUCCESS" in loadmodulestatus.upper() and "SUCCESS" in loadmodulestatus1.uppe
         print("Parsed the device configuration file successfully")
         ifParam = "Device.Ethernet.Interface.%s" % tdkbE2EUtility.lan_port_number
 
-        # Read the throughput tolerance percentage from the device config file
-        tolerancePercent = getThroughputTolerancePercent(obj)
-        lowerBound, upperBound = computeThroughputRange(1000, tolerancePercent, directions=1)
+        # Read the throughput tolerance percentage parsed from the device config file by parseDeviceConfig()
+        tolerancePercent = tdkbE2EUtility.throughput_tolerance_percent
+        lowerBound, upperBound = computeThroughputRange(100, tolerancePercent, directions=1)
         print("Using throughput tolerance of %s%% (expected range %s to %s Mbit/s)" %
               (tolerancePercent, lowerBound, upperBound))
 
@@ -81,10 +80,9 @@ if "SUCCESS" in loadmodulestatus.upper() and "SUCCESS" in loadmodulestatus1.uppe
                 step = step + 1
                 print("\nTEST STEP %d: Connect to the LAN client and get its IP address" % step)
                 print("EXPECTED RESULT %d: LAN client IP address should be retrieved" % step)
-                status = clientConnect("LAN")
                 clientIp = getLanIPAddress(tdkbE2EUtility.lan_interface)
 
-                if "SUCCESS" in status and clientIp:
+                if clientIp and "Failed" not in clientIp:
                     tdkTestObj.setResultStatus("SUCCESS")
                     print("ACTUAL RESULT %d: LAN client IP is %s" % (step, clientIp))
                     print("[TEST EXECUTION RESULT] : SUCCESS")
@@ -123,16 +121,16 @@ if "SUCCESS" in loadmodulestatus.upper() and "SUCCESS" in loadmodulestatus1.uppe
                                 print("ACTUAL RESULT %d: Baseline CurrentBitRate is %s" % (step, baselineRate))
                                 print("[TEST EXECUTION RESULT] : SUCCESS")
 
-                                # Force the link to 1000 Mbps full
+                                # Force the link to 100 Mbps full
                                 step = step + 1
-                                print("\nTEST STEP %d: Force the link to 1000 Mbps full via nmcli" % step)
-                                print("EXPECTED RESULT %d: nmcli should report Connection successfully activated" % step)
-                                status = setLanLinkSpeedDuplex(connectionName, "1000", "full")
+                                print("\nTEST STEP %d: Force the link to 100 Mbps full" % step)
+                                print("EXPECTED RESULT %d: Connection successfully activated" % step)
+                                status = setLanLinkSpeedDuplex(connectionName, "100", "full")
                                 linkForced = True
 
                                 if expectedresult in status:
                                     tdkTestObj.setResultStatus("SUCCESS")
-                                    print("ACTUAL RESULT %d: Link forced to 1000/full successfully" % step)
+                                    print("ACTUAL RESULT %d: Link forced to 100/full successfully" % step)
                                     print("[TEST EXECUTION RESULT] : SUCCESS")
 
                                     step = step + 1
@@ -148,22 +146,22 @@ if "SUCCESS" in loadmodulestatus.upper() and "SUCCESS" in loadmodulestatus1.uppe
 
                                     step = step + 1
                                     sleep(10)
-                                    print("\nTEST STEP %d: Check the DUT kernel link speed on %s" % (step, tdkbVariables.LAN_PORT_Name))
-                                    print("EXPECTED RESULT %d: Kernel link speed should show 1000" % step)
-                                    speedCmd = "cat /sys/class/net/%s/speed" % tdkbVariables.LAN_PORT_Name
+                                    print("\nTEST STEP %d: Check the DUT kernel link speed on %s" % (step, tdkbE2EUtility.lan_port_name))
+                                    print("EXPECTED RESULT %d: Kernel link speed should show 100" % step)
+                                    speedCmd = "cat /sys/class/net/%s/speed" % tdkbE2EUtility.lan_port_name
                                     tdkTestObj = sysobj.createTestStep('ExecuteCmd')
                                     speedResult, speedDetails = doSysutilExecuteCommand(tdkTestObj, speedCmd)
 
-                                    if expectedresult in speedResult and speedDetails.strip() == "1000":
+                                    if expectedresult in speedResult and speedDetails.strip() == "100":
                                         tdkTestObj.setResultStatus("SUCCESS")
                                         print("ACTUAL RESULT %d: DUT kernel link speed is %s" % (step, speedDetails))
                                         print("[TEST EXECUTION RESULT] : SUCCESS")
 
                                         # Check the DUT kernel link duplex
                                         step = step + 1
-                                        print("\nTEST STEP %d: Check the DUT kernel link duplex on %s" % (step, tdkbVariables.LAN_PORT_Name))
+                                        print("\nTEST STEP %d: Check the DUT kernel link duplex on %s" % (step, tdkbE2EUtility.lan_port_name))
                                         print("EXPECTED RESULT %d: Kernel link duplex should show full" % step)
-                                        duplexCmd = "cat /sys/class/net/%s/duplex" % tdkbVariables.LAN_PORT_Name
+                                        duplexCmd = "cat /sys/class/net/%s/duplex" % tdkbE2EUtility.lan_port_name
                                         tdkTestObj = sysobj.createTestStep('ExecuteCmd')
                                         duplexResult, duplexDetails = doSysutilExecuteCommand(tdkTestObj, duplexCmd)
 
@@ -174,9 +172,9 @@ if "SUCCESS" in loadmodulestatus.upper() and "SUCCESS" in loadmodulestatus1.uppe
 
                                             # Run the iperf3 throughput test
                                             step = step + 1
-                                            print("\nTEST STEP %d: Run iperf3 DUT-to-client (reverse) throughput test" % step)
+                                            print("\nTEST STEP %d: Run iperf3 client-to-DUT throughput test" % step)
                                             print("EXPECTED RESULT %d: Receiver value should be %s to %s Mbit/s" % (step, lowerBound, upperBound))
-                                            receiverValue = runIperf3LinkTest(lanGatewayIp, clientIp, reverse=True)
+                                            receiverValue = runIperf3LinkTest(lanGatewayIp, clientIp, reverse=False)
 
                                             if isReceiverValueInRange(receiverValue, lowerBound, upperBound):
                                                 tdkTestObj.setResultStatus("SUCCESS")
@@ -196,7 +194,7 @@ if "SUCCESS" in loadmodulestatus.upper() and "SUCCESS" in loadmodulestatus1.uppe
                                         print("[TEST EXECUTION RESULT] : FAILURE")
                                 else:
                                     tdkTestObj.setResultStatus("FAILURE")
-                                    print("ACTUAL RESULT %d: Failed to force link to 1000/full : %s" % (step, status))
+                                    print("ACTUAL RESULT %d: Failed to force link to 100/full : %s" % (step, status))
                                     print("[TEST EXECUTION RESULT] : FAILURE")
                             else:
                                 tdkTestObj.setResultStatus("FAILURE")
@@ -232,6 +230,12 @@ if "SUCCESS" in loadmodulestatus.upper() and "SUCCESS" in loadmodulestatus1.uppe
                         print("Cleanup: DUT iperf3 server stopped : %s" % stopDetails)
                     else:
                         print("Cleanup: Failed to stop DUT iperf3 server : %s" % stopDetails)
+                    print("Cleanup: Stopping the LAN client iperf3 process")
+                    clientStopResult = stopIperf3Client()
+                    if expectedresult in clientStopResult:
+                        print("Cleanup: LAN client iperf3 process stopped")
+                    else:
+                        print("Cleanup: Failed to stop LAN client iperf3 process")
 
                     sleep(10)
                     tdkTestObj = tr181obj.createTestStep('TDKB_TR181Stub_Get')
@@ -248,6 +252,12 @@ if "SUCCESS" in loadmodulestatus.upper() and "SUCCESS" in loadmodulestatus1.uppe
                         print("Cleanup: DUT iperf3 server stopped : %s" % stopDetails)
                     else:
                         print("Cleanup: Failed to stop DUT iperf3 server : %s" % stopDetails)
+                    print("Cleanup: Stopping the LAN client iperf3 process")
+                    clientStopResult = stopIperf3Client()
+                    if expectedresult in clientStopResult:
+                        print("Cleanup: LAN client iperf3 process stopped")
+                    else:
+                        print("Cleanup: Failed to stop LAN client iperf3 process")
 
                     tdkTestObj = tr181obj.createTestStep('TDKB_TR181Stub_Get')
                     tdkTestObj.setResultStatus("FAILURE")
@@ -259,6 +269,12 @@ if "SUCCESS" in loadmodulestatus.upper() and "SUCCESS" in loadmodulestatus1.uppe
                     print("Cleanup: DUT iperf3 server stopped : %s" % stopDetails)
                 else:
                     print("Cleanup: Failed to stop DUT iperf3 server : %s" % stopDetails)
+                print("Cleanup: Stopping the LAN client iperf3 process")
+                clientStopResult = stopIperf3Client()
+                if expectedresult in clientStopResult:
+                    print("Cleanup: LAN client iperf3 process stopped")
+                else:
+                    print("Cleanup: Failed to stop LAN client iperf3 process")
             clientDisconnect()
     else:
         obj.setLoadModuleStatus("FAILURE")

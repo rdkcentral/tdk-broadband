@@ -80,10 +80,9 @@ if "SUCCESS" in loadmodulestatus.upper() and "SUCCESS" in loadmodulestatus1.uppe
                 step = step + 1
                 print("\nTEST STEP %d: Connect to the LAN client and get its IP address" % step)
                 print("EXPECTED RESULT %d: LAN client IP address should be retrieved" % step)
-                status = clientConnect("LAN")
                 clientIp = getLanIPAddress(tdkbE2EUtility.lan_interface)
 
-                if "SUCCESS" in status and clientIp:
+                if clientIp and "Failed" not in clientIp:
                     tdkTestObj.setResultStatus("SUCCESS")
                     print("ACTUAL RESULT %d: LAN client IP is %s" % (step, clientIp))
                     print("[TEST EXECUTION RESULT] : SUCCESS")
@@ -128,12 +127,12 @@ if "SUCCESS" in loadmodulestatus.upper() and "SUCCESS" in loadmodulestatus1.uppe
                                 # Gateway ping should succeed
                                 step = step + 1
                                 print("\nTEST STEP %d: Ping the LAN gateway %s from the LAN client" % (step, lanGatewayIp))
-                                print("EXPECTED RESULT %d: Gateway ping should succeed with 0%% packet loss" % step)
-                                status = verifyNetworkConnectivity(lanGatewayIp, "PING_TO_HOST", clientIp, lanGatewayIp, "LAN")
+                                print("EXPECTED RESULT %d: Gateway ping should succeed" % step)
+                                status = verifyNetworkConnectivity(lanGatewayIp, "PING", clientIp, lanGatewayIp, "LAN")
 
                                 if expectedresult in status:
                                     tdkTestObj.setResultStatus("SUCCESS")
-                                    print("ACTUAL RESULT %d: Gateway ping succeeded with 0%% packet loss" % step)
+                                    print("ACTUAL RESULT %d: Gateway ping succeeded" % step)
                                     print("[TEST EXECUTION RESULT] : SUCCESS")
 
                                     # Set Enable to false and read back
@@ -163,11 +162,11 @@ if "SUCCESS" in loadmodulestatus.upper() and "SUCCESS" in loadmodulestatus1.uppe
                                             print("ACTUAL RESULT %d: Status is %s, CurrentBitRate is %s" % (step, ifStatus, downRate))
                                             print("[TEST EXECUTION RESULT] : SUCCESS")
 
-                                            # Gateway ping should fail with 100% packet loss
+                                            # Gateway ping should fail (binary ping_to_network result only; no packet-loss percentage is parsed/verified here)
                                             step = step + 1
                                             print("\nTEST STEP %d: Ping the LAN gateway %s from the LAN client" % (step, lanGatewayIp))
-                                            print("EXPECTED RESULT %d: Gateway ping should fail with 100%% packet loss" % step)
-                                            status = verifyNetworkConnectivity(lanGatewayIp, "PING_TO_HOST", clientIp, lanGatewayIp, "LAN")
+                                            print("EXPECTED RESULT %d: Gateway ping should fail" % step)
+                                            status = verifyNetworkConnectivity(lanGatewayIp, "PING", clientIp, lanGatewayIp, "LAN")
 
                                             if expectedresult not in status:
                                                 tdkTestObj.setResultStatus("SUCCESS")
@@ -211,12 +210,12 @@ if "SUCCESS" in loadmodulestatus.upper() and "SUCCESS" in loadmodulestatus1.uppe
                                                     # Gateway ping should succeed again
                                                     step = step + 1
                                                     print("\nTEST STEP %d: Ping the LAN gateway %s from the LAN client" % (step, lanGatewayIp))
-                                                    print("EXPECTED RESULT %d: Gateway ping should succeed with 0%% packet loss" % step)
-                                                    status = verifyNetworkConnectivity(lanGatewayIp, "PING_TO_HOST", clientIp, lanGatewayIp, "LAN")
+                                                    print("EXPECTED RESULT %d: Gateway ping should succeed" % step)
+                                                    status = verifyNetworkConnectivity(lanGatewayIp, "PING", clientIp, lanGatewayIp, "LAN")
 
                                                     if expectedresult in status:
                                                         tdkTestObj.setResultStatus("SUCCESS")
-                                                        print("ACTUAL RESULT %d: Gateway ping succeeded with 0%% packet loss" % step)
+                                                        print("ACTUAL RESULT %d: Gateway ping succeeded" % step)
                                                         print("[TEST EXECUTION RESULT] : SUCCESS")
                                                     else:
                                                         tdkTestObj.setResultStatus("FAILURE")

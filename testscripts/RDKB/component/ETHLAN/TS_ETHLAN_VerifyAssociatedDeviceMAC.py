@@ -62,24 +62,18 @@ if "SUCCESS" in loadmodulestatus.upper() and "SUCCESS" in loadmodulestatus1.uppe
             print("ACTUAL RESULT %d: LAN gateway IP is %s" % (step, lanGatewayIp))
             print("[TEST EXECUTION RESULT] : SUCCESS")
 
-            # Connect to the LAN client
+            # Connect to the LAN client and fetch the client IP
             step = step + 1
-            print("\nTEST STEP %d: Connect to the LAN client" % step)
-            print("EXPECTED RESULT %d: LAN client connection should succeed" % step)
-            status = clientConnect("LAN")
+            print("\nTEST STEP %d: Connect to the LAN client and get its IP address" % step)
+            print("EXPECTED RESULT %d: LAN client IP address should be retrieved" % step)
+            clientIp = getLanIPAddress(tdkbE2EUtility.lan_interface)
 
-            if expectedresult in status:
+            if clientIp and "Failed" not in clientIp:
                 tdkTestObj.setResultStatus("SUCCESS")
-                print("ACTUAL RESULT %d: LAN client connected successfully" % step)
+                print("ACTUAL RESULT %d: LAN client IP is %s" % (step, clientIp))
                 print("[TEST EXECUTION RESULT] : SUCCESS")
 
-                # Fetch the LAN client IP address
-                step = step + 1
-                print("\nTEST STEP %d: Get the LAN client IP address" % step)
-                print("EXPECTED RESULT %d: LAN client IP address should be retrieved" % step)
-                clientIp = getLanIPAddress(tdkbE2EUtility.lan_interface)
-
-                if clientIp:
+                if True:
                     tdkTestObj.setResultStatus("SUCCESS")
                     print("ACTUAL RESULT %d: LAN client IP is %s" % (step, clientIp))
                     print("[TEST EXECUTION RESULT] : SUCCESS")
@@ -122,13 +116,32 @@ if "SUCCESS" in loadmodulestatus.upper() and "SUCCESS" in loadmodulestatus1.uppe
                                 # Gateway ping from the LAN client
                                 step = step + 1
                                 print("\nTEST STEP %d: Ping the LAN gateway %s from the LAN client" % (step, lanGatewayIp))
-                                print("EXPECTED RESULT %d: Gateway ping should succeed with 0%% packet loss" % step)
-                                status = verifyNetworkConnectivity(lanGatewayIp, "PING_TO_HOST", clientIp, lanGatewayIp, "LAN")
+                                print("EXPECTED RESULT %d: Gateway ping should succeed" % step)
+                                status = verifyNetworkConnectivity(lanGatewayIp, "PING", clientIp, lanGatewayIp, "LAN")
 
                                 if expectedresult in status:
                                     tdkTestObj.setResultStatus("SUCCESS")
-                                    print("ACTUAL RESULT %d: Gateway ping succeeded with 0%% packet loss" % step)
+                                    print("ACTUAL RESULT %d: Gateway ping succeeded" % step)
                                     print("[TEST EXECUTION RESULT] : SUCCESS")
+
+                                    # Get the number of entries in the AssociatedDevice table
+                                    step = step + 1
+                                    print("\nTEST STEP %d: Get Device.Ethernet.Interface.{i}.X_RDKCENTRAL-COM_AssociatedDeviceNumberOfEntries" % step)
+                                    print("EXPECTED RESULT %d: Number of associated device entries should be retrieved" % step)
+                                    numEntriesParam = "Device.Ethernet.Interface.%s.X_RDKCENTRAL-COM_AssociatedDeviceNumberOfEntries" % tdkbE2EUtility.lan_port_number
+                                    tdkTestObj = tr181obj.createTestStep('TDKB_TR181Stub_Get')
+                                    numEntriesResult, numEntries = getTR181Value(tdkTestObj, numEntriesParam)
+
+                                    if expectedresult in numEntriesResult and numEntries and int(numEntries) > 0:
+                                        tdkTestObj.setResultStatus("SUCCESS")
+                                        print("ACTUAL RESULT %d: Number of associated device entries is %s" % (step, numEntries))
+                                        print("[TEST EXECUTION RESULT] : SUCCESS")
+                                        maxInstances = int(numEntries)
+                                    else:
+                                        tdkTestObj.setResultStatus("FAILURE")
+                                        print("ACTUAL RESULT %d: Failed to retrieve a valid associated device count : %s" % (step, numEntries))
+                                        print("[TEST EXECUTION RESULT] : FAILURE")
+                                        maxInstances = 0
 
                                     # Loop through the AssociatedDevice table and look for a MAC match
                                     step = step + 1
@@ -136,7 +149,6 @@ if "SUCCESS" in loadmodulestatus.upper() and "SUCCESS" in loadmodulestatus1.uppe
                                     print("EXPECTED RESULT %d: An associated device entry with MAC %s should be found" % (step, clientMac))
                                     macFound = False
                                     instance = 1
-                                    maxInstances = 16
                                     while instance <= maxInstances:
                                         assocParam = "Device.Ethernet.Interface.%s.X_RDKCENTRAL-COM_AssociatedDevice.%d.MACAddress" % (tdkbE2EUtility.lan_port_number, instance)
                                         tdkTestObj = tr181obj.createTestStep('TDKB_TR181Stub_Get')

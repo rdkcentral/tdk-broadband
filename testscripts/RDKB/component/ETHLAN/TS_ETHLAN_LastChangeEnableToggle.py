@@ -99,6 +99,7 @@ if "SUCCESS" in loadmodulestatus.upper() and "SUCCESS" in loadmodulestatus1.uppe
                         tdkTestObj.setResultStatus("SUCCESS")
                         print("ACTUAL RESULT %d : LastChange value A is : %s" %(step, lastchange_a))
                         print("[TEST EXECUTION RESULT] : SUCCESS")
+                        # Wait before re-reading LastChange to allow a distinguishable delta
                         print("\nWaiting for 60s")
                         sleep(60)
 
@@ -129,12 +130,13 @@ if "SUCCESS" in loadmodulestatus.upper() and "SUCCESS" in loadmodulestatus1.uppe
                                     print("%s is already true, no SET operation required" %paramName_enable)
                                     proceed_flag = 1
                                 else:
-                                    tdkTestObj = tr181obj.createTestStep('TDKB_TR181Stub_SetOnly')
+                                    tdkTestObj = tr181obj.createTestStep('TDKB_TR181Stub_Set')
                                     actualresult, details = setTR181Value(tdkTestObj, paramName_enable, "true", "boolean")
 
                                     if expectedresult in actualresult and details != "":
                                         tdkTestObj.setResultStatus("SUCCESS")
                                         print("Set operation success. Details : %s" %details)
+                                        # Settle time before Enable/LastChange state is read back
                                         sleep(5)
                                         proceed_flag = 1
                                     else:
@@ -150,7 +152,7 @@ if "SUCCESS" in loadmodulestatus.upper() and "SUCCESS" in loadmodulestatus1.uppe
                                 step = step + 1
                                 print("\nTEST STEP %d : Toggle %s to false and then to true" %(step, paramName_enable))
                                 print("EXPECTED RESULT %d : Both set operations should succeed" %step)
-                                tdkTestObj = tr181obj.createTestStep('TDKB_TR181Stub_SetOnly')
+                                tdkTestObj = tr181obj.createTestStep('TDKB_TR181Stub_Set')
                                 actualresult, details = setTR181Value(tdkTestObj, paramName_enable, "false", "boolean")
 
                                 if expectedresult in actualresult and details != "":
@@ -158,7 +160,7 @@ if "SUCCESS" in loadmodulestatus.upper() and "SUCCESS" in loadmodulestatus1.uppe
                                     print("Set to false success. Details : %s" %details)
                                     sleep(5)
 
-                                    tdkTestObj = tr181obj.createTestStep('TDKB_TR181Stub_SetOnly')
+                                    tdkTestObj = tr181obj.createTestStep('TDKB_TR181Stub_Set')
                                     actualresult, details = setTR181Value(tdkTestObj, paramName_enable, "true", "boolean")
 
                                     if expectedresult in actualresult and details != "":
@@ -196,8 +198,8 @@ if "SUCCESS" in loadmodulestatus.upper() and "SUCCESS" in loadmodulestatus1.uppe
                                                 # Gateway ping should succeed after the LastChange reset
                                                 step = step + 1
                                                 print("\nTEST STEP %d : Ping the LAN gateway %s from the LAN client" %(step, LAN_GATEWAY_IP))
-                                                print("EXPECTED RESULT %d : Gateway ping should succeed with 0%% packet loss" %step)
-                                                pingstatus = verifyNetworkConnectivity(LAN_GATEWAY_IP,"PING_TO_HOST",CLIENT_IP,LAN_GATEWAY_IP,"LAN")
+                                                print("EXPECTED RESULT %d : Gateway ping should succeed" %step)
+                                                pingstatus = verifyNetworkConnectivity(LAN_GATEWAY_IP,"PING",CLIENT_IP,LAN_GATEWAY_IP,"LAN")
 
                                                 if expectedresult in pingstatus:
                                                     tdkTestObj.setResultStatus("SUCCESS")
@@ -238,7 +240,7 @@ if "SUCCESS" in loadmodulestatus.upper() and "SUCCESS" in loadmodulestatus1.uppe
                                 print("[CLEANUP EXECUTION RESULT] : SUCCESS")
                             else:
                                 print("ACTUAL CLEANUP RESULT : Current Enable value is : %s, restoring to true" %final_enable)
-                                tdkTestObj = tr181obj.createTestStep('TDKB_TR181Stub_SetOnly')
+                                tdkTestObj = tr181obj.createTestStep('TDKB_TR181Stub_Set')
                                 actualresult, details = setTR181Value(tdkTestObj, paramName_enable, "true", "boolean")
 
                                 if expectedresult in actualresult and details != "":

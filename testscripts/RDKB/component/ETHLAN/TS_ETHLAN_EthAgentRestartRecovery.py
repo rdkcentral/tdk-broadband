@@ -107,11 +107,13 @@ if "SUCCESS" in loadmodulestatus.upper() and "SUCCESS" in loadmodulestatus1.uppe
                             print("%s is already true, no SET operation required" %paramName_enable)
                             proceed_flag = 1
                         else:
-                            tdkTestObj = tr181obj.createTestStep('TDKB_TR181Stub_SetOnly')
+                            tdkTestObj = tr181obj.createTestStep('TDKB_TR181Stub_Set')
+                            # Set Enable to true (this stub cross-checks with a read-back Get internally)
                             actualresult, details = setTR181Value(tdkTestObj, paramName_enable, "true", "boolean")
                             if expectedresult in actualresult and details != "":
                                 tdkTestObj.setResultStatus("SUCCESS")
                                 print("Set operation success. Details : %s" %details)
+                                # Settle time before dependent state is read
                                 sleep(5)
                                 proceed_flag = 1
                             else:
@@ -135,11 +137,12 @@ if "SUCCESS" in loadmodulestatus.upper() and "SUCCESS" in loadmodulestatus1.uppe
                             print("ACTUAL RESULT %d : Current Status is : %s" %(step, curr_status))
                             print("[TEST EXECUTION RESULT] : SUCCESS")
 
-                            # Gateway ping should succeed with 0% packet loss
+                            # Gateway ping should succeed
+                            # Route add/del for the ping is handled inside ping_to_network(); ping runs from the LAN client.
                             step = step + 1
                             print("\nTEST STEP %d : Ping the LAN gateway %s from the LAN client" %(step, LAN_GATEWAY_IP))
-                            print("EXPECTED RESULT %d : Gateway ping should succeed with 0%% packet loss" %step)
-                            pingstatus = verifyNetworkConnectivity(LAN_GATEWAY_IP, "PING_TO_HOST", CLIENT_IP, LAN_GATEWAY_IP, "LAN")
+                            print("EXPECTED RESULT %d : Gateway ping should succeed" %step)
+                            pingstatus = verifyNetworkConnectivity(LAN_GATEWAY_IP, "PING", CLIENT_IP, LAN_GATEWAY_IP, "LAN")
 
                             if expectedresult in pingstatus:
                                 tdkTestObj.setResultStatus("SUCCESS")
@@ -179,11 +182,11 @@ if "SUCCESS" in loadmodulestatus.upper() and "SUCCESS" in loadmodulestatus1.uppe
                                             print("ACTUAL RESULT %d : Current Status is : %s" %(step, curr_status))
                                             print("[TEST EXECUTION RESULT] : SUCCESS")
 
-                                            # Gateway ping should succeed with 0% packet loss 
+                                            # Gateway ping should succeed (binary ping_to_network result only; no packet-loss percentage is parsed/verified here) 
                                             step = step + 1
                                             print("\nTEST STEP %d : Ping the LAN gateway %s from the LAN client after the restart" %(step, LAN_GATEWAY_IP))
-                                            print("EXPECTED RESULT %d : Gateway ping should succeed with 0%% packet loss" %step)
-                                            pingstatus = verifyNetworkConnectivity(LAN_GATEWAY_IP, "PING_TO_HOST", CLIENT_IP, LAN_GATEWAY_IP, "LAN")
+                                            print("EXPECTED RESULT %d : Gateway ping should succeed" %step)
+                                            pingstatus = verifyNetworkConnectivity(LAN_GATEWAY_IP, "PING", CLIENT_IP, LAN_GATEWAY_IP, "LAN")
                                             if expectedresult in pingstatus:
                                                 tdkTestObj.setResultStatus("SUCCESS")
                                                 print("ACTUAL RESULT %d : Gateway ping succeeded : %s" %(step, pingstatus))

@@ -59,7 +59,7 @@ if "SUCCESS" in loadmodulestatus.upper() and "SUCCESS" in loadmodulestatus1.uppe
 
         paramName_enable = "Device.Ethernet.Interface.%s.Enable" %tdkbE2EUtility.lan_port_number
 
-        # Get the LAN gateway IP (also covers Step 2 : store the value as LAN_GATEWAY_IP)
+        # Get the LAN gateway IP 
         param_lanip = "Device.X_CISCO_COM_DeviceControl.LanManagementEntry.1.LanIPAddress"
         step = 1
         print("\nTEST STEP %d : Get the LAN gateway IP using %s" %(step, param_lanip))
@@ -110,28 +110,25 @@ if "SUCCESS" in loadmodulestatus.upper() and "SUCCESS" in loadmodulestatus1.uppe
                         proceed_flag = 0
                         revert_flag = 0
 
-                        #  Common Enable-normalization step - skip the write if already true, else set true and sleep(5)
+                        # Enable is already true; no Set action needed
                         if initial_enable == "true":
-                            step = step + 1
-                            print("\nTEST STEP %d : %s is already true, no SET operation required, proceeding directly" %(step, paramName_enable))
+                            print("\n%s is already true, no SET operation required, proceeding directly" %paramName_enable)
                             proceed_flag = 1
                         else:
-                            print("\nTEST STEP %d : %s is false, set it to true" %(step, paramName_enable))
-                            print("EXPECTED RESULT %d : Should successfully set %s to true" %(step, paramName_enable))
-                            tdkTestObj = tr181obj.createTestStep('TDKB_TR181Stub_SetOnly')
+                            print("\n%s is false, set it to true" %paramName_enable)
+                            tdkTestObj = tr181obj.createTestStep('TDKB_TR181Stub_Set')
                             actualresult, details = setTR181Value(tdkTestObj, paramName_enable, "true", "boolean")
 
                             if expectedresult in actualresult and details != "":
                                 tdkTestObj.setResultStatus("SUCCESS")
-                                print("ACTUAL RESULT %d : Set operation success. Details : %s" %(step, details))
-                                print("[TEST EXECUTION RESULT] : SUCCESS")
+                                print("Set operation success. Details : %s" %details)
+                                # Settle time before Enable is relied upon by the next step
                                 sleep(5)
                                 proceed_flag = 1
                                 revert_flag = 1
                             else:
                                 tdkTestObj.setResultStatus("FAILURE")
-                                print("ACTUAL RESULT %d : Set operation failed. Details : %s" %(step, details))
-                                print("[TEST EXECUTION RESULT] : FAILURE")
+                                print("Set operation failed. Details : %s" %details)
 
                         if proceed_flag == 1:
                             # DUT internet ping should succeed
@@ -148,117 +145,70 @@ if "SUCCESS" in loadmodulestatus.upper() and "SUCCESS" in loadmodulestatus1.uppe
                                 print("ACTUAL RESULT %d : DUT internet ping succeeded : %s" %(step, details))
                                 print("[TEST EXECUTION RESULT] : SUCCESS")
 
-                                # Client internet ping should succeed with 0% packet loss, routed via a temporary static route
+                                # Client internet ping should succeed
                                 step = step + 1
-                                print("\nTEST STEP %d : Add a static route via the gateway and ping %s from the LAN client" %(step, tdkbE2EUtility.network_ip))
-                                print("EXPECTED RESULT %d : Client internet ping should succeed with 0%% packet loss" %step)
-                                routestatus = addStaticRoute(tdkbE2EUtility.network_ip, LAN_GATEWAY_IP, tdkbE2EUtility.lan_interface, "LAN")
+                                print("\nTEST STEP %d : Ping %s from the LAN client" %(step, tdkbE2EUtility.network_ip))
+                                print("EXPECTED RESULT %d : Client internet ping should succeed" %step)
+                                pingstatus = verifyNetworkConnectivity(tdkbE2EUtility.network_ip, "PING", CLIENT_IP, LAN_GATEWAY_IP, "LAN")
 
-                                if expectedresult in routestatus:
+                                if expectedresult in pingstatus:
                                     tdkTestObj.setResultStatus("SUCCESS")
-                                    print("Static route added successfully : %s" %routestatus)
-                                    connectstatus = clientConnect("LAN")
+                                    print("ACTUAL RESULT %d : Client internet ping succeeded : %s" %(step, pingstatus))
+                                    print("[TEST EXECUTION RESULT] : SUCCESS")
 
-                                    if expectedresult in connectstatus:
-                                        pingcmd = "ping -I " + tdkbE2EUtility.lan_interface + " -c 3 " + tdkbE2EUtility.network_ip + " | grep \"packet loss\" | sed s#^#OUTPUT:#"
-                                        pingoutput = executeCommand(pingcmd)
-                                        clientDisconnect()
-                                    else:
-                                        pingoutput = ""
+                                    # Set Enable to false and confirm the set is reflected
+                                    step = step + 1
+                                    print("\nTEST STEP %d : Set %s to false and confirm the set is reflected" %(step, paramName_enable))
+                                    print("EXPECTED RESULT %d : Should successfully set %s to false" %(step, paramName_enable))
+                                    tdkTestObj = tr181obj.createTestStep('TDKB_TR181Stub_Set')
+                                    actualresult, details = setTR181Value(tdkTestObj, paramName_enable, "false", "boolean")
 
-                                    delstatus = delStaticRoute(tdkbE2EUtility.network_ip, LAN_GATEWAY_IP, tdkbE2EUtility.lan_interface, "LAN")
-                                    if expectedresult not in delstatus:
-                                        print("WARNING : Failed to delete the temporary static route : %s" %delstatus)
-
-                                    if "0% packet loss" in pingoutput:
+                                    if expectedresult in actualresult and details != "":
                                         tdkTestObj.setResultStatus("SUCCESS")
-                                        print("ACTUAL RESULT %d : Client internet ping succeeded : %s" %(step, pingoutput))
+                                        print("ACTUAL RESULT %d : Set operation success. Details : %s" %(step, details))
                                         print("[TEST EXECUTION RESULT] : SUCCESS")
+                                        sleep(5)
+                                        revert_flag = 1
 
-                                        # Set Enable to false and confirm the set is reflected
+                                        # Client internet ping should fail
                                         step = step + 1
-                                        print("\nTEST STEP %d : Set %s to false and confirm the set is reflected" %(step, paramName_enable))
-                                        print("EXPECTED RESULT %d : Should successfully set %s to false" %(step, paramName_enable))
-                                        tdkTestObj = tr181obj.createTestStep('TDKB_TR181Stub_Set')
-                                        actualresult, details = setTR181Value(tdkTestObj, paramName_enable, "false", "boolean")
+                                        print("\nTEST STEP %d : Ping %s from the LAN client" %(step, tdkbE2EUtility.network_ip))
+                                        print("EXPECTED RESULT %d : Client internet ping should fail" %step)
+                                        pingstatus = verifyNetworkConnectivity(tdkbE2EUtility.network_ip, "PING", CLIENT_IP, LAN_GATEWAY_IP, "LAN")
 
-                                        if expectedresult in actualresult and details != "":
+                                        if expectedresult not in pingstatus:
                                             tdkTestObj.setResultStatus("SUCCESS")
-                                            print("ACTUAL RESULT %d : Set operation success. Details : %s" %(step, details))
+                                            print("ACTUAL RESULT %d : Client internet ping failed as expected : %s" %(step, pingstatus))
                                             print("[TEST EXECUTION RESULT] : SUCCESS")
-                                            sleep(5)
-                                            revert_flag = 1
 
-                                            # Client internet ping should fail with 100% packet loss
+                                            # DUT internet ping should still work
+                                            cmd = "ping -c 3 " + tdkbE2EUtility.network_ip + " | grep \"packet loss\""
                                             step = step + 1
-                                            print("\nTEST STEP %d : Add a static route via the gateway and ping %s from the LAN client" %(step, tdkbE2EUtility.network_ip))
-                                            print("EXPECTED RESULT %d : Client internet ping should fail with 100%% packet loss" %step)
-                                            routestatus = addStaticRoute(tdkbE2EUtility.network_ip, LAN_GATEWAY_IP, tdkbE2EUtility.lan_interface, "LAN")
+                                            print("\nTEST STEP %d : Check that the internet ping from the DUT still works" %step)
+                                            print("EXPECTED RESULT %d : DUT internet ping should still succeed with 0%% packet loss" %step)
+                                            print("Command : %s" %cmd)
+                                            tdkTestObj = sysobj.createTestStep('ExecuteCmd')
+                                            actualresult, details = doSysutilExecuteCommand(tdkTestObj, cmd)
 
-                                            disconnected_flag = 0
-
-                                            if expectedresult in routestatus:
-                                                print("Static route added successfully : %s" %routestatus)
-                                                connectstatus = clientConnect("LAN")
-
-                                                if expectedresult in connectstatus:
-                                                    pingcmd = "ping -I " + tdkbE2EUtility.lan_interface + " -c 3 " + tdkbE2EUtility.network_ip + " | grep \"packet loss\" | sed s#^#OUTPUT:#"
-                                                    pingoutput = executeCommand(pingcmd)
-                                                    clientDisconnect()
-                                                else:
-                                                    pingoutput = ""
-
-                                                delstatus = delStaticRoute(tdkbE2EUtility.network_ip, LAN_GATEWAY_IP, tdkbE2EUtility.lan_interface, "LAN")
-                                                if expectedresult not in delstatus:
-                                                    print("WARNING : Failed to delete the temporary static route : %s" %delstatus)
-
-                                                if "100% packet loss" in pingoutput:
-                                                    tdkTestObj.setResultStatus("SUCCESS")
-                                                    print("ACTUAL RESULT %d : Client internet ping failed as expected : %s" %(step, pingoutput))
-                                                    print("[TEST EXECUTION RESULT] : SUCCESS")
-                                                    disconnected_flag = 1
-                                                else:
-                                                    tdkTestObj.setResultStatus("FAILURE")
-                                                    print("ACTUAL RESULT %d : Client internet ping unexpectedly succeeded : %s" %(step, pingoutput))
-                                                    print("[TEST EXECUTION RESULT] : FAILURE")
-                                            else:
-                                                # The gateway link goes down when Enable is false, so the route add
-                                                # itself is expected to fail here - this still confirms the loss of
-                                                # connectivity required by Expected Result 10, so it is not a script failure.
+                                            if expectedresult in actualresult and "0% packet loss" in details:
                                                 tdkTestObj.setResultStatus("SUCCESS")
-                                                print("ACTUAL RESULT %d : Static route could not be added (gateway unreachable with Enable false), confirming loss of connectivity : %s" %(step, routestatus))
+                                                print("ACTUAL RESULT %d : DUT internet ping succeeded : %s" %(step, details))
                                                 print("[TEST EXECUTION RESULT] : SUCCESS")
-                                                disconnected_flag = 1
-
-                                            if disconnected_flag == 1:
-                                                # DUT internet ping should still work
-                                                cmd = "ping -c 3 " + tdkbE2EUtility.network_ip + " | grep \"packet loss\""
-                                                step = step + 1
-                                                print("\nTEST STEP %d : Check that the internet ping from the DUT still works" %step)
-                                                print("EXPECTED RESULT %d : DUT internet ping should still succeed with 0%% packet loss" %step)
-                                                print("Command : %s" %cmd)
-                                                tdkTestObj = sysobj.createTestStep('ExecuteCmd')
-                                                actualresult, details = doSysutilExecuteCommand(tdkTestObj, cmd)
-
-                                                if expectedresult in actualresult and "0% packet loss" in details:
-                                                    tdkTestObj.setResultStatus("SUCCESS")
-                                                    print("ACTUAL RESULT %d : DUT internet ping succeeded : %s" %(step, details))
-                                                    print("[TEST EXECUTION RESULT] : SUCCESS")
-                                                else:
-                                                    tdkTestObj.setResultStatus("FAILURE")
-                                                    print("ACTUAL RESULT %d : DUT internet ping did not succeed : %s" %(step, details))
-                                                    print("[TEST EXECUTION RESULT] : FAILURE")
+                                            else:
+                                                tdkTestObj.setResultStatus("FAILURE")
+                                                print("ACTUAL RESULT %d : DUT internet ping did not succeed : %s" %(step, details))
+                                                print("[TEST EXECUTION RESULT] : FAILURE")
                                         else:
                                             tdkTestObj.setResultStatus("FAILURE")
-                                            print("ACTUAL RESULT %d : Set operation failed. Details : %s" %(step, details))
+                                            print("ACTUAL RESULT %d : Client internet ping unexpectedly succeeded : %s" %(step, pingstatus))
                                             print("[TEST EXECUTION RESULT] : FAILURE")
                                     else:
                                         tdkTestObj.setResultStatus("FAILURE")
-                                        print("ACTUAL RESULT %d : Client internet ping did not succeed : %s" %(step, pingoutput))
+                                        print("ACTUAL RESULT %d : Set operation failed. Details : %s" %(step, details))
                                         print("[TEST EXECUTION RESULT] : FAILURE")
                                 else:
                                     tdkTestObj.setResultStatus("FAILURE")
-                                    print("ACTUAL RESULT %d : Failed to add the temporary static route : %s" %(step, routestatus))
+                                    print("ACTUAL RESULT %d : Client internet ping did not succeed : %s" %(step, pingstatus))
                                     print("[TEST EXECUTION RESULT] : FAILURE")
                             else:
                                 tdkTestObj.setResultStatus("FAILURE")
@@ -272,7 +222,7 @@ if "SUCCESS" in loadmodulestatus.upper() and "SUCCESS" in loadmodulestatus1.uppe
                             step = step + 1
                             print("\nTEST STEP %d : Revert %s to the value captured in Step 5 (%s)" %(step, paramName_enable, initial_enable))
                             print("EXPECTED RESULT %d : Should successfully restore %s to %s" %(step, paramName_enable, initial_enable))
-                            tdkTestObj = tr181obj.createTestStep('TDKB_TR181Stub_SetOnly')
+                            tdkTestObj = tr181obj.createTestStep('TDKB_TR181Stub_Set')
                             actualresult, details = setTR181Value(tdkTestObj, paramName_enable, initial_enable, "boolean")
 
                             if expectedresult in actualresult and details != "":

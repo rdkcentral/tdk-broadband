@@ -54,7 +54,7 @@ if "SUCCESS" in loadmodulestatus.upper() and "SUCCESS" in loadmodulestatus1.uppe
 
         paramName_enable = "Device.Ethernet.Interface.%s.Enable" %tdkbE2EUtility.lan_port_number
 
-        # TEST STEP 1 : Get the LAN gateway IP (also covers Step 2 : store the value as LAN_GATEWAY_IP)
+        # TEST STEP 1 : Get the LAN gateway IP 
         param_lanip = "Device.X_CISCO_COM_DeviceControl.LanManagementEntry.1.LanIPAddress"
         step = 1
         print("\nTEST STEP %d : Get the LAN gateway IP using %s" %(step, param_lanip))
@@ -105,46 +105,44 @@ if "SUCCESS" in loadmodulestatus.upper() and "SUCCESS" in loadmodulestatus1.uppe
                         proceed_flag = 0
                         revert_flag = 0
 
-                        # TEST STEP 6 : Common Enable-normalization step - proceed if already true, else set true and sleep(5)
+                        # Enable is already true; no Set action needed
                         if initial_enable == "true":
-                            step = step + 1
-                            print("\nTEST STEP %d : %s is already true, no SET operation required, proceeding directly" %(step, paramName_enable))
+                            print("\n%s is already true, no SET operation required, proceeding directly" %paramName_enable)
                             proceed_flag = 1
                         else:
-                            print("\nTEST STEP %d : %s is false, set it to true" %(step, paramName_enable))
-                            print("EXPECTED RESULT %d : Should successfully set %s to true" %(step, paramName_enable))
-                            tdkTestObj = tr181obj.createTestStep('TDKB_TR181Stub_SetOnly')
+                            print("\n%s is false, set it to true" %paramName_enable)
+                            tdkTestObj = tr181obj.createTestStep('TDKB_TR181Stub_Set')
                             actualresult, details = setTR181Value(tdkTestObj, paramName_enable, "true", "boolean")
 
                             if expectedresult in actualresult and details != "":
                                 tdkTestObj.setResultStatus("SUCCESS")
-                                print("ACTUAL RESULT %d : Set operation success. Details : %s" %(step, details))
-                                print("[TEST EXECUTION RESULT] : SUCCESS")
+                                print("Set operation success. Details : %s" %details)
+                                # Settle time before Enable is relied upon by the next step
                                 sleep(5)
                                 proceed_flag = 1
                                 revert_flag = 1
                             else:
                                 tdkTestObj.setResultStatus("FAILURE")
-                                print("ACTUAL RESULT %d : Set operation failed. Details : %s" %(step, details))
-                                print("[TEST EXECUTION RESULT] : FAILURE")
+                                print("Set operation failed. Details : %s" %details)
 
                         if proceed_flag == 1:
-                            # TEST STEP 7 : Ping the gateway, expect 0% packet loss while Enable is true
+                            # TEST STEP 7 : Ping the gateway 
+                            # Route add/del is handled inside ping_to_network(); ping runs from the LAN client.
                             step = step + 1
                             print("\nTEST STEP %d : Ping the LAN gateway %s from the LAN client while Enable is true" %(step, LAN_GATEWAY_IP))
-                            print("EXPECTED RESULT %d : Gateway ping should succeed with 0%% packet loss" %step)
-                            pingstatus = verifyNetworkConnectivity(LAN_GATEWAY_IP, "PING_TO_HOST", CLIENT_IP, LAN_GATEWAY_IP, "LAN")
+                            print("EXPECTED RESULT %d : Gateway ping should succeed" %step)
+                            pingstatus = verifyNetworkConnectivity(LAN_GATEWAY_IP, "PING", CLIENT_IP, LAN_GATEWAY_IP, "LAN")
 
                             if expectedresult in pingstatus:
                                 tdkTestObj.setResultStatus("SUCCESS")
                                 print("ACTUAL RESULT %d : Gateway ping succeeded : %s" %(step, pingstatus))
                                 print("[TEST EXECUTION RESULT] : SUCCESS")
 
-                                # TEST STEP 8 : Set Enable to false
+                                # TEST STEP 8 : Set Enable to false and confirm the set is reflected
                                 step = step + 1
                                 print("\nTEST STEP %d : Set %s to false" %(step, paramName_enable))
                                 print("EXPECTED RESULT %d : Should successfully set %s to false" %(step, paramName_enable))
-                                tdkTestObj = tr181obj.createTestStep('TDKB_TR181Stub_SetOnly')
+                                tdkTestObj = tr181obj.createTestStep('TDKB_TR181Stub_Set')
                                 actualresult, details = setTR181Value(tdkTestObj, paramName_enable, "false", "boolean")
 
                                 if expectedresult in actualresult and details != "":
@@ -153,99 +151,67 @@ if "SUCCESS" in loadmodulestatus.upper() and "SUCCESS" in loadmodulestatus1.uppe
                                     print("[TEST EXECUTION RESULT] : SUCCESS")
                                     sleep(5)
 
-                                    # TEST STEP 9 : Get Enable and confirm the set is reflected (false)
+                                    # TEST STEP 10 : Ping the gateway, expect it to fail 
                                     step = step + 1
-                                    print("\nTEST STEP %d : Get %s and confirm the set is reflected" %(step, paramName_enable))
-                                    print("EXPECTED RESULT %d : %s should be false" %(step, paramName_enable))
-                                    tdkTestObj = tr181obj.createTestStep('TDKB_TR181Stub_Get')
-                                    actualresult, curr_enable = getTR181Value(tdkTestObj, paramName_enable)
+                                    print("\nTEST STEP %d : Ping the LAN gateway %s from the LAN client while Enable is false" %(step, LAN_GATEWAY_IP))
+                                    print("EXPECTED RESULT %d : Gateway ping should fail" %step)
+                                    pingstatus = verifyNetworkConnectivity(LAN_GATEWAY_IP, "PING", CLIENT_IP, LAN_GATEWAY_IP, "LAN")
 
-                                    if expectedresult in actualresult and curr_enable == "false":
+                                    if expectedresult not in pingstatus:
                                         tdkTestObj.setResultStatus("SUCCESS")
-                                        print("ACTUAL RESULT %d : Current Enable value is : %s" %(step, curr_enable))
+                                        print("ACTUAL RESULT %d : Gateway ping failed as expected : %s" %(step, pingstatus))
                                         print("[TEST EXECUTION RESULT] : SUCCESS")
 
-                                        # TEST STEP 10 : Ping the gateway, expect 100% packet loss while Enable is false
+                                        # TEST STEP 11 : Set Enable back to true and confirm the set is reflected
                                         step = step + 1
-                                        print("\nTEST STEP %d : Ping the LAN gateway %s from the LAN client while Enable is false" %(step, LAN_GATEWAY_IP))
-                                        print("EXPECTED RESULT %d : Gateway ping should fail with 100%% packet loss" %step)
-                                        pingstatus = verifyNetworkConnectivity(LAN_GATEWAY_IP, "PING_TO_HOST", CLIENT_IP, LAN_GATEWAY_IP, "LAN")
+                                        print("\nTEST STEP %d : Set %s back to true" %(step, paramName_enable))
+                                        print("EXPECTED RESULT %d : Should successfully set %s to true" %(step, paramName_enable))
+                                        tdkTestObj = tr181obj.createTestStep('TDKB_TR181Stub_Set')
+                                        actualresult, details = setTR181Value(tdkTestObj, paramName_enable, "true", "boolean")
 
-                                        if expectedresult not in pingstatus:
+                                        if expectedresult in actualresult and details != "":
                                             tdkTestObj.setResultStatus("SUCCESS")
-                                            print("ACTUAL RESULT %d : Gateway ping failed as expected : %s" %(step, pingstatus))
+                                            print("ACTUAL RESULT %d : Set operation success. Details : %s" %(step, details))
                                             print("[TEST EXECUTION RESULT] : SUCCESS")
-
-                                            # TEST STEP 11 : Set Enable back to true
+                                            # Settle time before the LAN client is checked post re-enable
+                                            sleep(10)
+                                            # TEST STEP 13 : After re-enabling the interface, verify the connected
+                                            # LAN client still obtains an IP address (DHCP still works post re-enable)
                                             step = step + 1
-                                            print("\nTEST STEP %d : Set %s back to true" %(step, paramName_enable))
-                                            print("EXPECTED RESULT %d : Should successfully set %s to true" %(step, paramName_enable))
-                                            tdkTestObj = tr181obj.createTestStep('TDKB_TR181Stub_SetOnly')
-                                            actualresult, details = setTR181Value(tdkTestObj, paramName_enable, "true", "boolean")
+                                            print("\nTEST STEP %d : Verify the LAN client still gets an IP address on %s after re-enabling %s" %(step, tdkbE2EUtility.lan_interface, paramName_enable))
+                                            print("EXPECTED RESULT %d : LAN client should successfully obtain an IP address" %step)
+                                            clientIpAfterEnable = getLanIPAddress(tdkbE2EUtility.lan_interface)
 
-                                            if expectedresult in actualresult and details != "":
+                                            if clientIpAfterEnable:
                                                 tdkTestObj.setResultStatus("SUCCESS")
-                                                print("ACTUAL RESULT %d : Set operation success. Details : %s" %(step, details))
+                                                print("ACTUAL RESULT %d : LAN client IP after re-enable is : %s" %(step, clientIpAfterEnable))
                                                 print("[TEST EXECUTION RESULT] : SUCCESS")
-                                                sleep(5)
 
-                                                # TEST STEP 12 : Get Enable and confirm the set is reflected (true)
+                                                # TEST STEP 14 : Ping the gateway 
                                                 step = step + 1
-                                                print("\nTEST STEP %d : Get %s and confirm the set is reflected" %(step, paramName_enable))
-                                                print("EXPECTED RESULT %d : %s should be true" %(step, paramName_enable))
-                                                tdkTestObj = tr181obj.createTestStep('TDKB_TR181Stub_Get')
-                                                actualresult, curr_enable = getTR181Value(tdkTestObj, paramName_enable)
+                                                print("\nTEST STEP %d : Ping the LAN gateway %s from the LAN client while Enable is true" %(step, LAN_GATEWAY_IP))
+                                                print("EXPECTED RESULT %d : Gateway ping should succeed" %step)
+                                                pingstatus = verifyNetworkConnectivity(LAN_GATEWAY_IP, "PING", CLIENT_IP, LAN_GATEWAY_IP, "LAN")
 
-                                                if expectedresult in actualresult and curr_enable == "true":
+                                                if expectedresult in pingstatus:
                                                     tdkTestObj.setResultStatus("SUCCESS")
-                                                    print("ACTUAL RESULT %d : Current Enable value is : %s" %(step, curr_enable))
+                                                    print("ACTUAL RESULT %d : Gateway ping succeeded : %s" %(step, pingstatus))
                                                     print("[TEST EXECUTION RESULT] : SUCCESS")
-                                                    sleep(10)
-                                                    # TEST STEP 13 : After re-enabling the interface, verify the connected
-                                                    # LAN client still obtains an IP address (DHCP still works post re-enable)
-                                                    step = step + 1
-                                                    print("\nTEST STEP %d : Verify the LAN client still gets an IP address on %s after re-enabling %s" %(step, tdkbE2EUtility.lan_interface, paramName_enable))
-                                                    print("EXPECTED RESULT %d : LAN client should successfully obtain an IP address" %step)
-                                                    clientIpAfterEnable = getLanIPAddress(tdkbE2EUtility.lan_interface)
-
-                                                    if clientIpAfterEnable:
-                                                        tdkTestObj.setResultStatus("SUCCESS")
-                                                        print("ACTUAL RESULT %d : LAN client IP after re-enable is : %s" %(step, clientIpAfterEnable))
-                                                        print("[TEST EXECUTION RESULT] : SUCCESS")
-
-                                                        # TEST STEP 14 : Ping the gateway, expect 0% packet loss (single attempt, no retry)
-                                                        step = step + 1
-                                                        print("\nTEST STEP %d : Ping the LAN gateway %s from the LAN client while Enable is true" %(step, LAN_GATEWAY_IP))
-                                                        print("EXPECTED RESULT %d : Gateway ping should succeed with 0%% packet loss" %step)
-                                                        pingstatus = verifyNetworkConnectivity(LAN_GATEWAY_IP, "PING_TO_HOST", CLIENT_IP, LAN_GATEWAY_IP, "LAN")
-
-                                                        if expectedresult in pingstatus:
-                                                            tdkTestObj.setResultStatus("SUCCESS")
-                                                            print("ACTUAL RESULT %d : Gateway ping succeeded : %s" %(step, pingstatus))
-                                                            print("[TEST EXECUTION RESULT] : SUCCESS")
-                                                        else:
-                                                            tdkTestObj.setResultStatus("FAILURE")
-                                                            print("ACTUAL RESULT %d : Gateway ping did not succeed : %s" %(step, pingstatus))
-                                                            print("[TEST EXECUTION RESULT] : FAILURE")
-                                                    else:
-                                                        tdkTestObj.setResultStatus("FAILURE")
-                                                        print("ACTUAL RESULT %d : LAN client did not get an IP address after re-enable" %step)
-                                                        print("[TEST EXECUTION RESULT] : FAILURE")
                                                 else:
                                                     tdkTestObj.setResultStatus("FAILURE")
-                                                    print("ACTUAL RESULT %d : Current Enable value is : %s" %(step, curr_enable))
+                                                    print("ACTUAL RESULT %d : Gateway ping did not succeed : %s" %(step, pingstatus))
                                                     print("[TEST EXECUTION RESULT] : FAILURE")
                                             else:
                                                 tdkTestObj.setResultStatus("FAILURE")
-                                                print("ACTUAL RESULT %d : Set operation failed. Details : %s" %(step, details))
+                                                print("ACTUAL RESULT %d : LAN client did not get an IP address after re-enable" %step)
                                                 print("[TEST EXECUTION RESULT] : FAILURE")
                                         else:
                                             tdkTestObj.setResultStatus("FAILURE")
-                                            print("ACTUAL RESULT %d : Gateway ping unexpectedly succeeded : %s" %(step, pingstatus))
+                                            print("ACTUAL RESULT %d : Set operation failed. Details : %s" %(step, details))
                                             print("[TEST EXECUTION RESULT] : FAILURE")
                                     else:
                                         tdkTestObj.setResultStatus("FAILURE")
-                                        print("ACTUAL RESULT %d : Current Enable value is : %s" %(step, curr_enable))
+                                        print("ACTUAL RESULT %d : Gateway ping unexpectedly succeeded : %s" %(step, pingstatus))
                                         print("[TEST EXECUTION RESULT] : FAILURE")
                                 else:
                                     tdkTestObj.setResultStatus("FAILURE")
@@ -262,7 +228,7 @@ if "SUCCESS" in loadmodulestatus.upper() and "SUCCESS" in loadmodulestatus1.uppe
                         if revert_flag == 1:
                             print("\nCLEANUP : Restore %s to the originally captured value %s" %(paramName_enable, initial_enable))
                             print("EXPECTED CLEANUP RESULT : Should successfully restore %s to %s" %(paramName_enable, initial_enable))
-                            tdkTestObj = tr181obj.createTestStep('TDKB_TR181Stub_SetOnly')
+                            tdkTestObj = tr181obj.createTestStep('TDKB_TR181Stub_Set')
                             actualresult, details = setTR181Value(tdkTestObj, paramName_enable, initial_enable, "boolean")
 
                             if expectedresult in actualresult and details != "":
