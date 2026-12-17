@@ -1419,6 +1419,60 @@ tshark -r ${PCAP_DIR}/tc13_wan_icmp6.pcap -Y 'icmpv6.type==128 || icmpv6.type==1
 </details>
 
 <details style="margin-left: 1.5em;">
+<summary><b>DHCPV6-TC-13: DUT DHCPv6 Client Process Status</b></summary>
+
+
+##### Test Case ID: DHCPV6-TC-13
+##### Test Case : DUT DHCPv6 Client Process Status (NS-02)
+
+###### Objective
+
+Verify that the enabled WAN DHCPv6 client maps to the active WAN interface and that its Dibbler client process is running from the corresponding working directory. Administrative status alone does not prove a valid lease or prefix delegation.
+
+###### Preconditions
+
+1. DUT is booted with WAN DHCPv6 enabled and a configured active WAN interface.
+2. The WAN client instance for the active interface is identified for this firmware.
+3. Root shell access and `sysevent`, `dmcli`, `ps`, and `dibbler-client` are available on the DUT.
+4. `DHCP_CLIENT_DIR` is populated from the active client process arguments and corresponds to the selected WAN client instance.
+
+###### Test Steps
+
+**Step 1: Identify the active WAN and client mapping (DUT)**
+```bash
+sysevent get current_wan_ifname
+dmcli eRT getv Device.X_RDK_WanManager.CurrentActiveInterface Device.DHCPv6.Client.1.X_RDK_LinuxInterface
+dmcli eRT getv Device.DHCPv6.Client.1.Enable Device.DHCPv6.Client.1.Status
+```
+
+**Step 2: Check the client process and its working directory (DUT)**
+```bash
+ps w | grep '[d]ibbler-client'
+dibbler-client status -w "$DHCP_CLIENT_DIR"
+```
+
+For the supplied firmware, `DHCP_CLIENT_DIR` is `/etc/dibbler/erouter0/`; use the directory shown by the running process when it differs.
+
+**Step 3: Correlate process identity**
+
+Record the PID from the client-specific status line and verify that the same PID and expected interface-specific arguments appear in the process list.
+
+###### Expected Results
+
+1. The current WAN, WanManager active interface, and selected DHCPv6 client interface agree.
+2. The client `Enable` is `true` and its documented administrative `Status` is `Enabled` on the supplied firmware.
+3. The client-specific status line reports `Dibbler client: RUNNING, pid=<PID>`, and the PID matches the process list.
+4. A `Dibbler server: NOT RUNNING` line from the client working directory is not treated as evidence that the LAN DHCPv6 server is down.
+
+###### Post Condition
+
+1. No configuration is changed; the original WAN client state is preserved.
+
+
+</details>
+
+
+<details style="margin-left: 1.5em;">
 <summary><b>DHCPV6-TC-14: DUT DHCPv6 Server Process Status</b></summary>
 
 
@@ -1465,55 +1519,73 @@ Record the PID from the server-specific `dibbler-server status` line and verify 
 
 </details>
 
+
 <details style="margin-left: 1.5em;">
-<summary><b>DHCPV6-TC-15: DUT DHCPv6 Client Process Status</b></summary>
+<summary><b>DHCPV6-TC-15: End-to-End IPv6 Reachability from Wired and WiFi Clients to a WAN-Side Target</b></summary>
 
 
 ##### Test Case ID: DHCPV6-TC-15
-##### Test Case : DUT DHCPv6 Client Process Status (NS-02)
+##### Test Case : End-to-End IPv6 Reachability from Wired and WiFi Clients to a WAN-Side Target
 
 ###### Objective
 
-Verify that the enabled WAN DHCPv6 client maps to the active WAN interface and that its Dibbler client process is running from the corresponding working directory. Administrative status alone does not prove a valid lease or prefix delegation.
+Prove connectivity beyond link-local: both the wired and WiFi clients reach a WAN-side IPv6 target using their SLAAC global addresses and the DUT as default router.
 
 ###### Preconditions
 
-1. DUT is booted with WAN DHCPv6 enabled and a configured active WAN interface.
-2. The WAN client instance for the active interface is identified for this firmware.
-3. Root shell access and `sysevent`, `dmcli`, `ps`, and `dibbler-client` are available on the DUT.
-4. `DHCP_CLIENT_DIR` is populated from the active client process arguments and corresponds to the selected WAN client instance.
+1. Both clients have a global IPv6 address and a default route via the DUT.
+2. `WAN_IPV6_TARGET` is a WAN-side address known to answer ICMPv6 echo requests; DUT IPv6 forwarding and a WAN route are in place.
+3. SSH/SCP access to the clients for capture collection.
 
 ###### Test Steps
 
-**Step 1: Identify the active WAN and client mapping (DUT)**
+**Step 1: Start ICMPv6 captures on each originating host**
 ```bash
-sysevent get current_wan_ifname
-dmcli eRT getv Device.X_RDK_WanManager.CurrentActiveInterface Device.DHCPv6.Client.1.X_RDK_LinuxInterface
-dmcli eRT getv Device.DHCPv6.Client.1.Enable Device.DHCPv6.Client.1.Status
+# WAN-side host (Simulator)
+sudo tcpdump -i <simulator_wan_interface> -s0 -w /tmp/tc13_wan_icmp6.pcap 'icmp6' & echo $! > /tmp/tc13_wan_icmp6.pid
+# Wired client
+sudo tcpdump -i <lan_client_interface> -s0 -w /tmp/tc13_lan_icmp6.pcap 'icmp6' & echo $! > /tmp/tc13_lan_icmp6.pid
+# WiFi client
+sudo tcpdump -i <wifi_client_interface> -s0 -w /tmp/tc13_wifi_icmp6.pcap 'icmp6' & echo $! > /tmp/tc13_wifi_icmp6.pid
 ```
 
-**Step 2: Check the client process and its working directory (DUT)**
+**Step 2: Check the route and ping from the wired client**
 ```bash
-ps w | grep '[d]ibbler-client'
-dibbler-client status -w "$DHCP_CLIENT_DIR"
+ip -6 route get ${WAN_IPV6_TARGET}        # expect "via fe80:"
+ping -6 -c 5 -I <lan_client_interface> ${WAN_IPV6_TARGET} | tee /tmp/tc13_ping_wired.log
 ```
 
-For the supplied firmware, `DHCP_CLIENT_DIR` is `/etc/dibbler/erouter0/`; use the directory shown by the running process when it differs.
+**Step 3: Check the route and ping from the WiFi client**
+```bash
+ip -6 route get ${WAN_IPV6_TARGET}        # expect "via fe80:"
+ping -6 -c 5 -I <wifi_client_interface> ${WAN_IPV6_TARGET} | tee /tmp/tc13_ping_wifi.log
+```
 
-**Step 3: Correlate process identity**
+**Step 4: Stop captures and collect evidence**
+```bash
+kill $(cat /tmp/tc13_wan_icmp6.pid)    # on the Simulator / WAN-side host
+kill $(cat /tmp/tc13_lan_icmp6.pid)    # on the wired client
+kill $(cat /tmp/tc13_wifi_icmp6.pid)   # on the WiFi client
+scp ${LAN_CLIENT_SSH}:/tmp/tc13_lan_icmp6.pcap  ${LAN_CLIENT_SSH}:/tmp/tc13_ping_wired.log ${PCAP_DIR}/
+scp ${WLAN_CLIENT_SSH}:/tmp/tc13_wifi_icmp6.pcap ${WLAN_CLIENT_SSH}:/tmp/tc13_ping_wifi.log ${PCAP_DIR}/
+```
 
-Record the PID from the client-specific status line and verify that the same PID and expected interface-specific arguments appear in the process list.
+**Step 5: Verify replies**
+```bash
+grep -E ' 0% packet loss' -q ${PCAP_DIR}/tc13_ping_wired.log && echo WIRED_OK
+grep -E ' 0% packet loss' -q ${PCAP_DIR}/tc13_ping_wifi.log  && echo WIFI_OK
+tshark -r ${PCAP_DIR}/tc13_wan_icmp6.pcap -Y 'icmpv6.type==128 || icmpv6.type==129'
+```
 
 ###### Expected Results
 
-1. The current WAN, WanManager active interface, and selected DHCPv6 client interface agree.
-2. The client `Enable` is `true` and its documented administrative `Status` is `Enabled` on the supplied firmware.
-3. The client-specific status line reports `Dibbler client: RUNNING, pid=<PID>`, and the PID matches the process list.
-4. A `Dibbler server: NOT RUNNING` line from the client working directory is not treated as evidence that the LAN DHCPv6 server is down.
+1. Both `ip -6 route get` outputs go via the DUT link-local (`via fe80:`).
+2. Both pings report 0% packet loss; report each client independently (a pass on one does not cover the other).
+3. The WAN-side capture shows echo requests and replies for both clients.
 
 ###### Post Condition
 
-1. No configuration is changed; the original WAN client state is preserved.
+1. All captures are stopped and the pcaps are non-empty and collected.
 
 
 </details>
