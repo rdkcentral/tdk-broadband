@@ -3,14 +3,14 @@
 ## Test Specification Document for Data Model Validation Suite
 
 <strong>Version:</strong> 1.0  
-<strong>Date:</strong> August 2026  
+<strong>Date:</strong> December 2026  
 <strong>Purpose:</strong> Low-level test specification for Data Model validation.  
 <strong>Maintained by:</strong> TDKB Test Automation Team
 
 | # | Category | Description | Number of Tests |
 |---|----------|-------------|-----------------|
-| 1 | TR181 Validation | Low-level validation through TR-181 interface test scripts | 100 |
-| 2 | WEBPA Validation | Low-level validation through WEBPA interface test scripts | 62 |
+| 1 | TR181 Validation | Low-level validation through TR-181 interface test scripts | 118 |
+| 2 | WEBPA Validation | Low-level validation through WEBPA interface test scripts | 74 |
 
 ---
 
@@ -3253,6 +3253,596 @@ Negative
 
 ---
 
+<details open>
+<summary><strong>Test Case 101: Validate TR-181 verify parameter existence for PSM.</strong></summary>
+
+## Test Case 101: TDKB_DML_TR181_PSM_ParameterExistenceCheck
+
+## Objectives
+To check if all the required namespaces under PSM module exists.
+
+## Test Case ID
+TC_TDKB_DML_261
+
+## Test Type
+Positive
+
+## Test Environment
+| Component |
+|-----------|
+| DUT - Device under test |
+
+## Test Configuration
+None
+
+## Test Procedure and Expected Results
+| Step Number | DUT | TDK Validation and Expected Results |
+|---|------------------------------|------------------------------|
+| 1 | <small>Perform recursive parameter discovery from module root objects under PSM</small> | <small>Confirm namespace discovery is successful. If the condition is met CONTINUE, else FAIL</small> |
+| 2 | <small>Check the discovered hierarchy against expected parameter coverage</small> | <small>If all expected parameters exist PASS, else FAIL</small> |
+</details>
+
+---
+
+<details open>
+<summary><strong>Test Case 102: Validate TR-181 verify parameter existence for Remote Debugger.</strong></summary>
+
+## Test Case 102: TDKB_DML_TR181_REMOTEDEBUGGER_ParameterExistenceCheck
+
+## Objectives
+To verify that the expected registered elements under the Remote Debugger module exist through the TR181 validation path.
+
+## Test Case ID
+TC_TDKB_DML_262
+
+## Test Type
+Positive
+
+## Test Environment
+| Component |
+|-----------|
+| DUT - Device under test |
+
+## Test Configuration
+None
+
+## Test Procedure and Expected Results
+| Step Number | DUT | TDK Validation and Expected Results |
+|---|------------------------------|------------------------------|
+| 1 | <small>Discover the registered elements for the module</small> | <small>Confirm the expected element list can be obtained. If the condition is met CONTINUE, else FAIL</small> |
+| 2 | <small>Compare the discovered elements with the configured expected list</small> | <small>Verify the applicable elements are present. If the condition is met PASS, else FAIL</small> |
+</details>
+
+---
+
+<details open>
+<summary><strong>Test Case 103: Validate TR-181 get all parameter values for Remote Debugger.</strong></summary>
+
+## Test Case 103: TDKB_DML_TR181_REMOTEDEBUGGER_GetAllParameterValues
+
+## Objectives
+To retrieve the applicable Remote Debugger module values through TR181 and check their type and configured expected-value compliance.
+
+## Test Case ID
+TC_TDKB_DML_263
+
+## Test Type
+Positive
+
+## Test Environment
+| Component |
+|-----------|
+| DUT - Device under test |
+
+## Test Configuration
+None
+
+## Test Procedure and Expected Results
+| Step Number | DUT | TDK Validation and Expected Results |
+|---|------------------------------|------------------------------|
+| 1 | <small>Identify readable parameters in the component configuration</small> | <small>Confirm the applicable GET list is available. If the condition is met CONTINUE, else FAIL</small> |
+| 2 | <small>Perform GET for each applicable parameter</small> | <small>Verify successful retrieval and datatype/expected-value compliance. If the condition is met PASS, else FAIL</small> |
+</details>
+
+---
+
+<details open>
+<summary><strong>Test Case 104: Validate TR-181 validate read-only set rejection for Remote Debugger.</strong></summary>
+
+## Test Case 104: TDKB_DML_TR181_REMOTEDEBUGGER_SetReadOnlyParameters
+
+## Objectives
+To verify that SET operations on read-only parameters under the Remote Debugger module are rejected through TR181.
+
+## Test Case ID
+TC_TDKB_DML_264
+
+## Test Type
+Negative
+
+## Test Environment
+| Component |
+|-----------|
+| DUT - Device under test |
+
+## Test Configuration
+| Parameter | Value |
+|-----------|-------|
+| Read-only parameters under module scope | Valid-type test values |
+
+## Test Procedure and Expected Results
+| Step Number | DUT | TDK Validation and Expected Results |
+|---|------------------------------|------------------------------|
+| 1 | <small>Select applicable read-only parameters and capture their current values</small> | <small>Confirm targets are available for validation. If the condition is met CONTINUE, else FAIL</small> |
+| 2 | <small>Attempt SET using valid-type values on read-only parameters</small> | <small>Verify each operation returns the expected read-only rejection (9008). If the condition is met PASS, else FAIL</small> |
+</details>
+
+---
+
+<details open>
+<summary><strong>Test Case 105: Validate TR-181 validate write-access compliance for Remote Debugger.</strong></summary>
+
+## Test Case 105: TDKB_DML_TR181_REMOTEDEBUGGER_WriteAccessComplianceCheck
+
+## Objectives
+To verify writable parameters under the Remote Debugger module do not return the read-only error 9008 when SET is attempted through TR181.
+
+## Test Case ID
+TC_TDKB_DML_265
+
+## Test Type
+Positive
+
+## Test Environment
+| Component |
+|-----------|
+| DUT - Device under test |
+
+## Test Configuration
+| Parameter | Value |
+|-----------|-------|
+| Writable parameters under module scope | Current runtime value or configured safe value |
+
+## Test Procedure and Expected Results
+| Step Number | DUT | TDK Validation and Expected Results |
+|---|------------------------------|------------------------------|
+| 1 | <small>Select applicable writable parameters</small> | <small>Confirm the write-access target list is prepared. If the condition is met CONTINUE, else FAIL</small> |
+| 2 | <small>Retrieve current values where supported</small> | <small>Confirm suitable values are available for SET. If the condition is met CONTINUE, else FAIL</small> |
+| 3 | <small>Attempt SET using the selected values</small> | <small>Verify the operation does not return read-only error 9008. If the condition is met PASS, else FAIL</small> |
+</details>
+
+---
+
+<details open>
+<summary><strong>Test Case 106: Validate TR-181 validate write-type compliance for Remote Debugger.</strong></summary>
+
+## Test Case 106: TDKB_DML_TR181_REMOTEDEBUGGER_WriteTypeComplianceCheck
+
+## Objectives
+To verify that writable parameters under the Remote Debugger module reject incompatible datatypes through TR181.
+
+## Test Case ID
+TC_TDKB_DML_266
+
+## Test Type
+Negative
+
+## Test Environment
+| Component |
+|-----------|
+| DUT - Device under test |
+
+## Test Configuration
+| Parameter | Value |
+|-----------|-------|
+| Writable parameters under module scope | Invalid datatype values |
+
+## Test Procedure and Expected Results
+| Step Number | DUT | TDK Validation and Expected Results |
+|---|------------------------------|------------------------------|
+| 1 | <small>Select writable parameters and prepare incompatible datatype inputs</small> | <small>Confirm the negative-test inputs are available. If the condition is met CONTINUE, else FAIL</small> |
+| 2 | <small>Attempt SET with an incompatible datatype</small> | <small>Verify rejection with the expected invalid-type error 9006. If the condition is met PASS, else FAIL</small> |
+</details>
+
+---
+
+<details open>
+<summary><strong>Test Case 107: Validate TR-181 verify parameter existence for DHCP Manager.</strong></summary>
+
+## Test Case 107: TDKB_DML_TR181_DHCPMANAGER_ParameterExistenceCheck
+
+## Objectives
+To verify that the expected registered elements under the DHCP Manager module exist through the TR181 validation path.
+
+## Test Case ID
+TC_TDKB_DML_271
+
+## Test Type
+Positive
+
+## Test Environment
+| Component |
+|-----------|
+| DUT - Device under test |
+
+## Test Configuration
+None
+
+## Test Procedure and Expected Results
+| Step Number | DUT | TDK Validation and Expected Results |
+|---|------------------------------|------------------------------|
+| 1 | <small>Discover the registered elements for the module</small> | <small>Confirm the expected element list can be obtained. If the condition is met CONTINUE, else FAIL</small> |
+| 2 | <small>Compare the discovered elements with the configured expected list</small> | <small>Verify the applicable elements are present. If the condition is met PASS, else FAIL</small> |
+</details>
+
+---
+
+<details open>
+<summary><strong>Test Case 108: Validate TR-181 get all parameter values for DHCP Manager.</strong></summary>
+
+## Test Case 108: TDKB_DML_TR181_DHCPMANAGER_GetAllParameterValues
+
+## Objectives
+To retrieve the applicable DHCP Manager module values through TR181 and check their type and configured expected-value compliance.
+
+## Test Case ID
+TC_TDKB_DML_272
+
+## Test Type
+Positive
+
+## Test Environment
+| Component |
+|-----------|
+| DUT - Device under test |
+
+## Test Configuration
+None
+
+## Test Procedure and Expected Results
+| Step Number | DUT | TDK Validation and Expected Results |
+|---|------------------------------|------------------------------|
+| 1 | <small>Identify readable parameters in the component configuration</small> | <small>Confirm the applicable GET list is available. If the condition is met CONTINUE, else FAIL</small> |
+| 2 | <small>Perform GET for each applicable parameter</small> | <small>Verify successful retrieval and datatype/expected-value compliance. If the condition is met PASS, else FAIL</small> |
+</details>
+
+---
+
+<details open>
+<summary><strong>Test Case 109: Validate TR-181 validate read-only set rejection for DHCP Manager.</strong></summary>
+
+## Test Case 109: TDKB_DML_TR181_DHCPMANAGER_SetReadOnlyParameters
+
+## Objectives
+To verify that SET operations on read-only parameters under the DHCP Manager module are rejected through TR181.
+
+## Test Case ID
+TC_TDKB_DML_273
+
+## Test Type
+Negative
+
+## Test Environment
+| Component |
+|-----------|
+| DUT - Device under test |
+
+## Test Configuration
+| Parameter | Value |
+|-----------|-------|
+| Read-only parameters under module scope | Valid-type test values |
+
+## Test Procedure and Expected Results
+| Step Number | DUT | TDK Validation and Expected Results |
+|---|------------------------------|------------------------------|
+| 1 | <small>Select applicable read-only parameters and capture their current values</small> | <small>Confirm targets are available for validation. If the condition is met CONTINUE, else FAIL</small> |
+| 2 | <small>Attempt SET using valid-type values on read-only parameters</small> | <small>Verify each operation returns the expected read-only rejection (9008). If the condition is met PASS, else FAIL</small> |
+</details>
+
+---
+
+<details open>
+<summary><strong>Test Case 110: Validate TR-181 validate write-access compliance for DHCP Manager.</strong></summary>
+
+## Test Case 110: TDKB_DML_TR181_DHCPMANAGER_WriteAccessComplianceCheck
+
+## Objectives
+To verify writable parameters under the DHCP Manager module do not return the read-only error 9008 when SET is attempted through TR181.
+
+## Test Case ID
+TC_TDKB_DML_274
+
+## Test Type
+Positive
+
+## Test Environment
+| Component |
+|-----------|
+| DUT - Device under test |
+
+## Test Configuration
+| Parameter | Value |
+|-----------|-------|
+| Writable parameters under module scope | Current runtime value or configured safe value |
+
+## Test Procedure and Expected Results
+| Step Number | DUT | TDK Validation and Expected Results |
+|---|------------------------------|------------------------------|
+| 1 | <small>Select applicable writable parameters</small> | <small>Confirm the write-access target list is prepared. If the condition is met CONTINUE, else FAIL</small> |
+| 2 | <small>Retrieve current values where supported</small> | <small>Confirm suitable values are available for SET. If the condition is met CONTINUE, else FAIL</small> |
+| 3 | <small>Attempt SET using the selected values</small> | <small>Verify the operation does not return read-only error 9008. If the condition is met PASS, else FAIL</small> |
+</details>
+
+---
+
+<details open>
+<summary><strong>Test Case 111: Validate TR-181 validate write-type compliance for DHCP Manager.</strong></summary>
+
+## Test Case 111: TDKB_DML_TR181_DHCPMANAGER_WriteTypeComplianceCheck
+
+## Objectives
+To verify that writable parameters under the DHCP Manager module reject incompatible datatypes through TR181.
+
+## Test Case ID
+TC_TDKB_DML_275
+
+## Test Type
+Negative
+
+## Test Environment
+| Component |
+|-----------|
+| DUT - Device under test |
+
+## Test Configuration
+| Parameter | Value |
+|-----------|-------|
+| Writable parameters under module scope | Invalid datatype values |
+
+## Test Procedure and Expected Results
+| Step Number | DUT | TDK Validation and Expected Results |
+|---|------------------------------|------------------------------|
+| 1 | <small>Select writable parameters and prepare incompatible datatype inputs</small> | <small>Confirm the negative-test inputs are available. If the condition is met CONTINUE, else FAIL</small> |
+| 2 | <small>Attempt SET with an incompatible datatype</small> | <small>Verify rejection with the expected invalid-type error 9006. If the condition is met PASS, else FAIL</small> |
+</details>
+
+---
+
+<details open>
+<summary><strong>Test Case 112: Validate TR-181 perform L2 set validations for DHCP Manager.</strong></summary>
+
+## Test Case 112: TDKB_DML_TR181_DHCPMANAGER_L2SetValidations
+
+## Objectives
+To execute configured L2 SET scenarios for DHCP Manager and verify the required postconditions and restoration.
+
+## Test Case ID
+TC_TDKB_DML_276
+
+## Test Type
+Positive
+
+## Test Environment
+| Component |
+|-----------|
+| DUT - Device under test |
+
+## Test Configuration
+| Parameter | Value |
+|-----------|-------|
+| DHCP Manager L2-set parameters | Values and preconditions defined in config |
+
+## Test Procedure and Expected Results
+| Step Number | DUT | TDK Validation and Expected Results |
+|---|------------------------------|------------------------------|
+| 1 | <small>Identify configured DHCP Manager L2 SET scenarios and capture baseline values</small> | <small>Confirm at least one applicable scenario and baseline are available. If the condition is met CONTINUE, else FAIL</small> |
+| 2 | <small>Execute the configured SET and validate its expected behavior</small> | <small>Confirm the specified postcondition is satisfied. If the condition is met CONTINUE, else FAIL</small> |
+| 3 | <small>Restore modified parameters and verify baseline state</small> | <small>Verify restoration succeeds. If the condition is met PASS, else FAIL</small> |
+</details>
+
+---
+
+<details open>
+<summary><strong>Test Case 113: Validate TR-181 validate add on static tables for DHCP Manager.</strong></summary>
+
+## Test Case 113: TDKB_DML_TR181_DHCPMANAGER_AddStaticTableRow
+
+## Objectives
+To validate the expected ADD behavior for applicable static tables under the DHCP Manager module through TR181.
+
+## Test Case ID
+TC_TDKB_DML_277
+
+## Test Type
+Negative
+
+## Test Environment
+| Component |
+|-----------|
+| DUT - Device under test |
+
+## Test Configuration
+| Parameter | Value |
+|-----------|-------|
+| Static tables under module scope | Applicable existing/test row context |
+
+## Test Procedure and Expected Results
+| Step Number | DUT | TDK Validation and Expected Results |
+|---|------------------------------|------------------------------|
+| 1 | <small>Identify eligible tables and their configured row-operation capability</small> | <small>Confirm the applicable table list is available. If the condition is met CONTINUE, else FAIL</small> |
+| 2 | <small>Attempt the configured ADD operation on an appropriate test table/row</small> | <small>Verify the ADD result matches the table capability and does not leave unintended rows. If the condition is met PASS, else FAIL</small> |
+</details>
+
+---
+
+<details open>
+<summary><strong>Test Case 114: Validate TR-181 validate delete on static tables for DHCP Manager.</strong></summary>
+
+## Test Case 114: TDKB_DML_TR181_DHCPMANAGER_DeleteStaticTableRow
+
+## Objectives
+To validate the expected DELETE behavior for applicable static tables under the DHCP Manager module through TR181.
+
+## Test Case ID
+TC_TDKB_DML_278
+
+## Test Type
+Negative
+
+## Test Environment
+| Component |
+|-----------|
+| DUT - Device under test |
+
+## Test Configuration
+| Parameter | Value |
+|-----------|-------|
+| Static tables under module scope | Applicable existing/test row context |
+
+## Test Procedure and Expected Results
+| Step Number | DUT | TDK Validation and Expected Results |
+|---|------------------------------|------------------------------|
+| 1 | <small>Identify eligible tables and their configured row-operation capability</small> | <small>Confirm the applicable table list is available. If the condition is met CONTINUE, else FAIL</small> |
+| 2 | <small>Attempt the configured DELETE operation on an appropriate test table/row</small> | <small>Verify the DELETE result matches the table capability and does not leave unintended rows. If the condition is met PASS, else FAIL</small> |
+</details>
+
+---
+
+<details open>
+<summary><strong>Test Case 115: Validate TR-181 validate add on dynamic tables for DHCP Manager.</strong></summary>
+
+## Test Case 115: TDKB_DML_TR181_DHCPMANAGER_AddDynamicTableRow
+
+## Objectives
+To validate the expected ADD behavior for applicable dynamic tables under the DHCP Manager module through TR181.
+
+## Test Case ID
+TC_TDKB_DML_279
+
+## Test Type
+Negative
+
+## Test Environment
+| Component |
+|-----------|
+| DUT - Device under test |
+
+## Test Configuration
+| Parameter | Value |
+|-----------|-------|
+| Dynamic tables under module scope | Applicable existing/test row context |
+
+## Test Procedure and Expected Results
+| Step Number | DUT | TDK Validation and Expected Results |
+|---|------------------------------|------------------------------|
+| 1 | <small>Identify eligible tables and their configured row-operation capability</small> | <small>Confirm the applicable table list is available. If the condition is met CONTINUE, else FAIL</small> |
+| 2 | <small>Attempt the configured ADD operation on an appropriate test table/row</small> | <small>Verify the ADD result matches the table capability and does not leave unintended rows. If the condition is met PASS, else FAIL</small> |
+</details>
+
+---
+
+<details open>
+<summary><strong>Test Case 116: Validate TR-181 validate delete on dynamic tables for DHCP Manager.</strong></summary>
+
+## Test Case 116: TDKB_DML_TR181_DHCPMANAGER_DeleteDynamicTableRow
+
+## Objectives
+To validate the expected DELETE behavior for applicable dynamic tables under the DHCP Manager module through TR181.
+
+## Test Case ID
+TC_TDKB_DML_280
+
+## Test Type
+Negative
+
+## Test Environment
+| Component |
+|-----------|
+| DUT - Device under test |
+
+## Test Configuration
+| Parameter | Value |
+|-----------|-------|
+| Dynamic tables under module scope | Applicable existing/test row context |
+
+## Test Procedure and Expected Results
+| Step Number | DUT | TDK Validation and Expected Results |
+|---|------------------------------|------------------------------|
+| 1 | <small>Identify eligible tables and their configured row-operation capability</small> | <small>Confirm the applicable table list is available. If the condition is met CONTINUE, else FAIL</small> |
+| 2 | <small>Attempt the configured DELETE operation on an appropriate test table/row</small> | <small>Verify the DELETE result matches the table capability and does not leave unintended rows. If the condition is met PASS, else FAIL</small> |
+</details>
+
+---
+
+<details open>
+<summary><strong>Test Case 117: Validate TR-181 validate writable table add/delete for DHCP Manager.</strong></summary>
+
+## Test Case 117: TDKB_DML_TR181_DHCPMANAGER_AddAndDeleteWritableTableRow
+
+## Objectives
+To validate ADD, row accessibility and DELETE for applicable writable tables under the DHCP Manager module through TR181.
+
+## Test Case ID
+TC_TDKB_DML_281
+
+## Test Type
+Positive
+
+## Test Environment
+| Component |
+|-----------|
+| DUT - Device under test |
+
+## Test Configuration
+| Parameter | Value |
+|-----------|-------|
+| Writable tables under module scope | Applicable existing/test row context |
+
+## Test Procedure and Expected Results
+| Step Number | DUT | TDK Validation and Expected Results |
+|---|------------------------------|------------------------------|
+| 1 | <small>Identify an eligible table and capture the existing row state</small> | <small>Confirm the table and baseline are available. If the condition is met CONTINUE, else FAIL</small> |
+| 2 | <small>Add a test row and inspect the returned instance</small> | <small>Verify ADD behavior and child parameter accessibility match the table contract. If the condition is met CONTINUE, else FAIL</small> |
+| 3 | <small>Delete the newly created test row and recheck the table</small> | <small>Verify DELETE behavior and original table state are restored. If the condition is met PASS, else FAIL</small> |
+</details>
+
+---
+
+<details open>
+<summary><strong>Test Case 118: Validate TR-181 validate dynamic writable table add/delete for DHCP Manager.</strong></summary>
+
+## Test Case 118: TDKB_DML_TR181_DHCPMANAGER_AddAndDeleteDynamicWritableTableRow
+
+## Objectives
+To validate ADD, row accessibility and DELETE for applicable dynamic tables under the DHCP Manager module through TR181.
+
+## Test Case ID
+TC_TDKB_DML_282
+
+## Test Type
+Positive
+
+## Test Environment
+| Component |
+|-----------|
+| DUT - Device under test |
+
+## Test Configuration
+| Parameter | Value |
+|-----------|-------|
+| Dynamic tables under module scope | Applicable existing/test row context |
+
+## Test Procedure and Expected Results
+| Step Number | DUT | TDK Validation and Expected Results |
+|---|------------------------------|------------------------------|
+| 1 | <small>Identify an eligible table and capture the existing row state</small> | <small>Confirm the table and baseline are available. If the condition is met CONTINUE, else FAIL</small> |
+| 2 | <small>Add a test row and inspect the returned instance</small> | <small>Verify ADD behavior and child parameter accessibility match the table contract. If the condition is met CONTINUE, else FAIL</small> |
+| 3 | <small>Delete the newly created test row and recheck the table</small> | <small>Verify DELETE behavior and original table state are restored. If the condition is met PASS, else FAIL</small> |
+</details>
+
+---
+
+
 </details>
 
 ---
@@ -3263,9 +3853,9 @@ Negative
 # WEBPA Validation
 
 <details open>
-<summary><strong>Test Case 101: Validate WEBPA get all parameter values for ADVSEC.</strong></summary>
+<summary><strong>Test Case 119: Validate WEBPA get all parameter values for ADVSEC.</strong></summary>
 
-## Test Case 101: TDKB_DML_WEBPA_ADVSEC_GetAllParameterValues
+## Test Case 119: TDKB_DML_WEBPA_ADVSEC_GetAllParameterValues
 
 ## Objectives
 To get the value of all TR-181 DML parameters under the Advanced Security module using WebPA protocol and check if the value retrieved is from the expected values and if they are type compliant.
@@ -3295,9 +3885,9 @@ None
 ---
 
 <details open>
-<summary><strong>Test Case 102: Validate WEBPA validate read-only set rejection for ADVSEC.</strong></summary>
+<summary><strong>Test Case 120: Validate WEBPA validate read-only set rejection for ADVSEC.</strong></summary>
 
-## Test Case 102: TDKB_DML_WEBPA_ADVSEC_SetReadOnlyParameters
+## Test Case 120: TDKB_DML_WEBPA_ADVSEC_SetReadOnlyParameters
 
 ## Objectives
 To set all "read-only" TR-181 DML parameters under the Advanced Security module using WebPA protocol and check if the set operation returns the read-only error code.
@@ -3329,9 +3919,9 @@ Negative
 ---
 
 <details open>
-<summary><strong>Test Case 103: Validate WEBPA validate write-access compliance for ADVSEC.</strong></summary>
+<summary><strong>Test Case 121: Validate WEBPA validate write-access compliance for ADVSEC.</strong></summary>
 
-## Test Case 103: TDKB_DML_WEBPA_ADVSEC_WriteAccessComplianceCheck
+## Test Case 121: TDKB_DML_WEBPA_ADVSEC_WriteAccessComplianceCheck
 
 ## Objectives
 To check if write operations using WebPA protocol does not return the read-only error code for all parameters in Advanced Security module which are writable.
@@ -3364,9 +3954,9 @@ Positive
 ---
 
 <details open>
-<summary><strong>Test Case 104: Validate WEBPA validate write-type compliance for ADVSEC.</strong></summary>
+<summary><strong>Test Case 122: Validate WEBPA validate write-type compliance for ADVSEC.</strong></summary>
 
-## Test Case 104: TDKB_DML_WEBPA_ADVSEC_WriteTypeComplianceCheck
+## Test Case 122: TDKB_DML_WEBPA_ADVSEC_WriteTypeComplianceCheck
 
 ## Objectives
 To check if write operations via WebPA protocol return the expected error code for all writable parameters in Advanced Security module using an invalid type.
@@ -3398,9 +3988,9 @@ Negative
 ---
 
 <details open>
-<summary><strong>Test Case 105: Validate WEBPA get all parameter values for CR.</strong></summary>
+<summary><strong>Test Case 123: Validate WEBPA get all parameter values for CR.</strong></summary>
 
-## Test Case 105: TDKB_DML_WEBPA_CR_GetAllParameterValues
+## Test Case 123: TDKB_DML_WEBPA_CR_GetAllParameterValues
 
 ## Objectives
 To get the value of all TR-181 DML parameters under the Component Registry module using WebPA protocol and check if the value retrieved is from the expected values and if they are type compliant.
@@ -3430,9 +4020,9 @@ None
 ---
 
 <details open>
-<summary><strong>Test Case 106: Validate WEBPA validate read-only set rejection for CR.</strong></summary>
+<summary><strong>Test Case 124: Validate WEBPA validate read-only set rejection for CR.</strong></summary>
 
-## Test Case 106: TDKB_DML_WEBPA_CR_SetReadOnlyParameters
+## Test Case 124: TDKB_DML_WEBPA_CR_SetReadOnlyParameters
 
 ## Objectives
 To set all "read-only" TR-181 DML parameters under the Component Registry module using WebPA protocol and check if the set operation returns the read-only error code.
@@ -3464,9 +4054,9 @@ Negative
 ---
 
 <details open>
-<summary><strong>Test Case 107: Validate WEBPA validate write-access compliance for CR.</strong></summary>
+<summary><strong>Test Case 125: Validate WEBPA validate write-access compliance for CR.</strong></summary>
 
-## Test Case 107: TDKB_DML_WEBPA_CR_WriteAccessComplianceCheck
+## Test Case 125: TDKB_DML_WEBPA_CR_WriteAccessComplianceCheck
 
 ## Objectives
 To check if write operations using WebPA protocol does not return the read-only error code for all parameters in Component Registry module which are writable.
@@ -3499,9 +4089,9 @@ Positive
 ---
 
 <details open>
-<summary><strong>Test Case 108: Validate WEBPA validate write-type compliance for CR.</strong></summary>
+<summary><strong>Test Case 126: Validate WEBPA validate write-type compliance for CR.</strong></summary>
 
-## Test Case 108: TDKB_DML_WEBPA_CR_WriteTypeComplianceCheck
+## Test Case 126: TDKB_DML_WEBPA_CR_WriteTypeComplianceCheck
 
 ## Objectives
 To check if write operations via WebPA protocol return the expected error code for all writable parameters in Component Registry module using an invalid type.
@@ -3533,9 +4123,9 @@ Negative
 ---
 
 <details open>
-<summary><strong>Test Case 109: Validate WEBPA validate dynamic table row add behavior for ETHAGENT.</strong></summary>
+<summary><strong>Test Case 127: Validate WEBPA validate dynamic table row add behavior for ETHAGENT.</strong></summary>
 
-## Test Case 109: TDKB_DML_WEBPA_ETHAGENT_AddDynamicTableRow
+## Test Case 127: TDKB_DML_WEBPA_ETHAGENT_AddDynamicTableRow
 
 ## Objectives
 To check if adding rows to dynamic table objects under EthAgent module using WebPA protocol returns the expected error code.
@@ -3565,9 +4155,9 @@ None
 ---
 
 <details open>
-<summary><strong>Test Case 110: Validate WEBPA validate static table row add behavior for ETHAGENT.</strong></summary>
+<summary><strong>Test Case 128: Validate WEBPA validate static table row add behavior for ETHAGENT.</strong></summary>
 
-## Test Case 110: TDKB_DML_WEBPA_ETHAGENT_AddStaticTableRow
+## Test Case 128: TDKB_DML_WEBPA_ETHAGENT_AddStaticTableRow
 
 ## Objectives
 To check if adding rows to static table objects under ETHAGENT module using WebPA protocol returns the expected error code.
@@ -3597,9 +4187,9 @@ None
 ---
 
 <details open>
-<summary><strong>Test Case 111: Validate WEBPA validate dynamic table row delete behavior for ETHAGENT.</strong></summary>
+<summary><strong>Test Case 129: Validate WEBPA validate dynamic table row delete behavior for ETHAGENT.</strong></summary>
 
-## Test Case 111: TDKB_DML_WEBPA_ETHAGENT_DeleteDynamicTableRow
+## Test Case 129: TDKB_DML_WEBPA_ETHAGENT_DeleteDynamicTableRow
 
 ## Objectives
 To check if deleting rows from dynamic table objects under ETHAGENT module using WebPA protocol returns the expected error code.
@@ -3629,9 +4219,9 @@ None
 ---
 
 <details open>
-<summary><strong>Test Case 112: Validate WEBPA validate static table row delete behavior for ETHAGENT.</strong></summary>
+<summary><strong>Test Case 130: Validate WEBPA validate static table row delete behavior for ETHAGENT.</strong></summary>
 
-## Test Case 112: TDKB_DML_WEBPA_ETHAGENT_DeleteStaticTableRow
+## Test Case 130: TDKB_DML_WEBPA_ETHAGENT_DeleteStaticTableRow
 
 ## Objectives
 To check if deleting rows from static table objects under ETHAGENT module using WebPA protocol returns the expected error code.
@@ -3661,9 +4251,9 @@ None
 ---
 
 <details open>
-<summary><strong>Test Case 113: Validate WEBPA get all parameter values for ETHAGENT.</strong></summary>
+<summary><strong>Test Case 131: Validate WEBPA get all parameter values for ETHAGENT.</strong></summary>
 
-## Test Case 113: TDKB_DML_WEBPA_ETHAGENT_GetAllParameterValues
+## Test Case 131: TDKB_DML_WEBPA_ETHAGENT_GetAllParameterValues
 
 ## Objectives
 To get the value of all TR-181 DML parameters under the EthAgent module using WebPA protocol and check if the value retrieved is from the expected values and if they are type compliant.
@@ -3693,9 +4283,9 @@ None
 ---
 
 <details open>
-<summary><strong>Test Case 114: Validate WEBPA validate read-only set rejection for ETHAGENT.</strong></summary>
+<summary><strong>Test Case 132: Validate WEBPA validate read-only set rejection for ETHAGENT.</strong></summary>
 
-## Test Case 114: TDKB_DML_WEBPA_ETHAGENT_SetReadOnlyParameters
+## Test Case 132: TDKB_DML_WEBPA_ETHAGENT_SetReadOnlyParameters
 
 ## Objectives
 To set all "read-only" TR-181 DML parameters under the Ethernet Agent module using WebPA protocol and check if the set operation returns the read-only error code.
@@ -3727,9 +4317,9 @@ Negative
 ---
 
 <details open>
-<summary><strong>Test Case 115: Validate WEBPA validate write-access compliance for ETHAGENT.</strong></summary>
+<summary><strong>Test Case 133: Validate WEBPA validate write-access compliance for ETHAGENT.</strong></summary>
 
-## Test Case 115: TDKB_DML_WEBPA_ETHAGENT_WriteAccessComplianceCheck
+## Test Case 133: TDKB_DML_WEBPA_ETHAGENT_WriteAccessComplianceCheck
 
 ## Objectives
 To check if write operations using WebPA protocol does not return the read-only error code for all parameters in Ethernet Agent module which are writable.
@@ -3762,9 +4352,9 @@ Positive
 ---
 
 <details open>
-<summary><strong>Test Case 116: Validate WEBPA validate write-type compliance for ETHAGENT.</strong></summary>
+<summary><strong>Test Case 134: Validate WEBPA validate write-type compliance for ETHAGENT.</strong></summary>
 
-## Test Case 116: TDKB_DML_WEBPA_ETHAGENT_WriteTypeComplianceCheck
+## Test Case 134: TDKB_DML_WEBPA_ETHAGENT_WriteTypeComplianceCheck
 
 ## Objectives
 To check if write operations via WebPA protocol return the expected error code for all writable parameters in Ethernet Agent module using an invalid type.
@@ -3796,9 +4386,9 @@ Negative
 ---
 
 <details open>
-<summary><strong>Test Case 117: Validate WEBPA validate dynamic table row add behavior for LMLITE.</strong></summary>
+<summary><strong>Test Case 135: Validate WEBPA validate dynamic table row add behavior for LMLITE.</strong></summary>
 
-## Test Case 117: TDKB_DML_WEBPA_LMLITE_AddDynamicTableRow
+## Test Case 135: TDKB_DML_WEBPA_LMLITE_AddDynamicTableRow
 
 ## Objectives
 To check if adding rows to dynamic table objects under LMLite module using WebPA protocol returns the expected error code.
@@ -3828,9 +4418,9 @@ None
 ---
 
 <details open>
-<summary><strong>Test Case 118: Validate WEBPA validate static table row add behavior for LMLITE.</strong></summary>
+<summary><strong>Test Case 136: Validate WEBPA validate static table row add behavior for LMLITE.</strong></summary>
 
-## Test Case 118: TDKB_DML_WEBPA_LMLITE_AddStaticTableRow
+## Test Case 136: TDKB_DML_WEBPA_LMLITE_AddStaticTableRow
 
 ## Objectives
 To check if adding rows to static table objects under LMLITE module using WebPA protocol returns the expected error code.
@@ -3860,9 +4450,9 @@ None
 ---
 
 <details open>
-<summary><strong>Test Case 119: Validate WEBPA validate dynamic table row delete behavior for LMLITE.</strong></summary>
+<summary><strong>Test Case 137: Validate WEBPA validate dynamic table row delete behavior for LMLITE.</strong></summary>
 
-## Test Case 119: TDKB_DML_WEBPA_LMLITE_DeleteDynamicTableRow
+## Test Case 137: TDKB_DML_WEBPA_LMLITE_DeleteDynamicTableRow
 
 ## Objectives
 To check if deleting rows from dynamic table objects under LMLITE module using WebPA protocol returns the expected error code.
@@ -3892,9 +4482,9 @@ None
 ---
 
 <details open>
-<summary><strong>Test Case 120: Validate WEBPA validate static table row delete behavior for LMLITE.</strong></summary>
+<summary><strong>Test Case 138: Validate WEBPA validate static table row delete behavior for LMLITE.</strong></summary>
 
-## Test Case 120: TDKB_DML_WEBPA_LMLITE_DeleteStaticTableRow
+## Test Case 138: TDKB_DML_WEBPA_LMLITE_DeleteStaticTableRow
 
 ## Objectives
 To check if deleting rows from static table objects under LMLITE module using WebPA protocol returns the expected error code.
@@ -3924,9 +4514,9 @@ None
 ---
 
 <details open>
-<summary><strong>Test Case 121: Validate WEBPA get all parameter values for LMLITE.</strong></summary>
+<summary><strong>Test Case 139: Validate WEBPA get all parameter values for LMLITE.</strong></summary>
 
-## Test Case 121: TDKB_DML_WEBPA_LMLITE_GetAllParameterValues
+## Test Case 139: TDKB_DML_WEBPA_LMLITE_GetAllParameterValues
 
 ## Objectives
 To get the value of all TR-181 DML parameters under the LMLITE module using WebPA protocol and check if the value retrieved is from the expected values and if they are type compliant.
@@ -3956,9 +4546,9 @@ None
 ---
 
 <details open>
-<summary><strong>Test Case 122: Validate WEBPA validate read-only set rejection for LMLITE.</strong></summary>
+<summary><strong>Test Case 140: Validate WEBPA validate read-only set rejection for LMLITE.</strong></summary>
 
-## Test Case 122: TDKB_DML_WEBPA_LMLITE_SetReadOnlyParameters
+## Test Case 140: TDKB_DML_WEBPA_LMLITE_SetReadOnlyParameters
 
 ## Objectives
 To set all "read-only" TR-181 DML parameters under the LMLite module using WebPA protocol and check if the set operation returns the read-only error code.
@@ -3990,9 +4580,9 @@ Negative
 ---
 
 <details open>
-<summary><strong>Test Case 123: Validate WEBPA validate write-access compliance for LMLITE.</strong></summary>
+<summary><strong>Test Case 141: Validate WEBPA validate write-access compliance for LMLITE.</strong></summary>
 
-## Test Case 123: TDKB_DML_WEBPA_LMLITE_WriteAccessComplianceCheck
+## Test Case 141: TDKB_DML_WEBPA_LMLITE_WriteAccessComplianceCheck
 
 ## Objectives
 To check if write operations using WebPA protocol does not return the read-only error code for all parameters in LMLite module which are writable.
@@ -4025,9 +4615,9 @@ Positive
 ---
 
 <details open>
-<summary><strong>Test Case 124: Validate WEBPA validate write-type compliance for LMLITE.</strong></summary>
+<summary><strong>Test Case 142: Validate WEBPA validate write-type compliance for LMLITE.</strong></summary>
 
-## Test Case 124: TDKB_DML_WEBPA_LMLITE_WriteTypeComplianceCheck
+## Test Case 142: TDKB_DML_WEBPA_LMLITE_WriteTypeComplianceCheck
 
 ## Objectives
 To check if write operations via WebPA protocol return the expected error code for all writable parameters in LMLite module using an invalid type.
@@ -4059,9 +4649,9 @@ Negative
 ---
 
 <details open>
-<summary><strong>Test Case 125: Validate WEBPA validate dynamic table row add behavior for PAM.</strong></summary>
+<summary><strong>Test Case 143: Validate WEBPA validate dynamic table row add behavior for PAM.</strong></summary>
 
-## Test Case 125: TDKB_DML_WEBPA_PAM_AddDynamicTableRow
+## Test Case 143: TDKB_DML_WEBPA_PAM_AddDynamicTableRow
 
 ## Objectives
 To check if adding rows to dynamic table objects under PAM module using WebPA protocol returns the expected error code.
@@ -4091,9 +4681,9 @@ None
 ---
 
 <details open>
-<summary><strong>Test Case 126: Validate WEBPA validate static table row add behavior for PAM.</strong></summary>
+<summary><strong>Test Case 144: Validate WEBPA validate static table row add behavior for PAM.</strong></summary>
 
-## Test Case 126: TDKB_DML_WEBPA_PAM_AddStaticTableRow
+## Test Case 144: TDKB_DML_WEBPA_PAM_AddStaticTableRow
 
 ## Objectives
 To check if adding rows to static table objects under PAM module using WebPA protocol returns the expected error code.
@@ -4123,9 +4713,9 @@ None
 ---
 
 <details open>
-<summary><strong>Test Case 127: Validate WEBPA validate dynamic table row delete behavior for PAM.</strong></summary>
+<summary><strong>Test Case 145: Validate WEBPA validate dynamic table row delete behavior for PAM.</strong></summary>
 
-## Test Case 127: TDKB_DML_WEBPA_PAM_DeleteDynamicTableRow
+## Test Case 145: TDKB_DML_WEBPA_PAM_DeleteDynamicTableRow
 
 ## Objectives
 To check if deleting rows from dynamic table objects under PAM module using WebPA protocol returns the expected error code.
@@ -4155,9 +4745,9 @@ None
 ---
 
 <details open>
-<summary><strong>Test Case 128: Validate WEBPA validate static table row delete behavior for PAM.</strong></summary>
+<summary><strong>Test Case 146: Validate WEBPA validate static table row delete behavior for PAM.</strong></summary>
 
-## Test Case 128: TDKB_DML_WEBPA_PAM_DeleteStaticTableRow
+## Test Case 146: TDKB_DML_WEBPA_PAM_DeleteStaticTableRow
 
 ## Objectives
 To check if deleting rows from static table objects under PAM module using WebPA protocol returns the expected error code.
@@ -4187,9 +4777,9 @@ None
 ---
 
 <details open>
-<summary><strong>Test Case 129: Validate WEBPA get all parameter values for PAM.</strong></summary>
+<summary><strong>Test Case 147: Validate WEBPA get all parameter values for PAM.</strong></summary>
 
-## Test Case 129: TDKB_DML_WEBPA_PAM_GetAllParameterValues
+## Test Case 147: TDKB_DML_WEBPA_PAM_GetAllParameterValues
 
 ## Objectives
 To get the value of all TR-181 DML parameters under the PAM module using WebPA protocol and check if the value retrieved is from the expected values and if they are type compliant.
@@ -4219,9 +4809,9 @@ None
 ---
 
 <details open>
-<summary><strong>Test Case 130: Validate WEBPA validate read-only set rejection for PAM.</strong></summary>
+<summary><strong>Test Case 148: Validate WEBPA validate read-only set rejection for PAM.</strong></summary>
 
-## Test Case 130: TDKB_DML_WEBPA_PAM_SetReadOnlyParameters
+## Test Case 148: TDKB_DML_WEBPA_PAM_SetReadOnlyParameters
 
 ## Objectives
 To set all "read-only" TR-181 DML parameters under the PAM module using WebPA protocol and check if the set operation returns the read-only error code.
@@ -4253,9 +4843,9 @@ Negative
 ---
 
 <details open>
-<summary><strong>Test Case 131: Validate WEBPA validate write-access compliance for PAM.</strong></summary>
+<summary><strong>Test Case 149: Validate WEBPA validate write-access compliance for PAM.</strong></summary>
 
-## Test Case 131: TDKB_DML_WEBPA_PAM_WriteAccessComplianceCheck
+## Test Case 149: TDKB_DML_WEBPA_PAM_WriteAccessComplianceCheck
 
 ## Objectives
 To check if write operations using WebPA protocol does not return the read-only error code for all parameters in PAM module which are writable.
@@ -4288,9 +4878,9 @@ Positive
 ---
 
 <details open>
-<summary><strong>Test Case 132: Validate WEBPA validate write-type compliance for PAM.</strong></summary>
+<summary><strong>Test Case 150: Validate WEBPA validate write-type compliance for PAM.</strong></summary>
 
-## Test Case 132: TDKB_DML_WEBPA_PAM_WriteTypeComplianceCheck
+## Test Case 150: TDKB_DML_WEBPA_PAM_WriteTypeComplianceCheck
 
 ## Objectives
 To check if write operations via WebPA protocol return the expected error code for all writable parameters in PAM module using an invalid type.
@@ -4322,9 +4912,9 @@ Negative
 ---
 
 <details open>
-<summary><strong>Test Case 133: Validate WEBPA validate dynamic table row add behavior for TDM.</strong></summary>
+<summary><strong>Test Case 151: Validate WEBPA validate dynamic table row add behavior for TDM.</strong></summary>
 
-## Test Case 133: TDKB_DML_WEBPA_TDM_AddDynamicTableRow
+## Test Case 151: TDKB_DML_WEBPA_TDM_AddDynamicTableRow
 
 ## Objectives
 To check if adding rows to dynamic table objects under Test and Diagnostics module using WebPA protocol returns the expected error code.
@@ -4354,9 +4944,9 @@ None
 ---
 
 <details open>
-<summary><strong>Test Case 134: Validate WEBPA validate static table row add behavior for TDM.</strong></summary>
+<summary><strong>Test Case 152: Validate WEBPA validate static table row add behavior for TDM.</strong></summary>
 
-## Test Case 134: TDKB_DML_WEBPA_TDM_AddStaticTableRow
+## Test Case 152: TDKB_DML_WEBPA_TDM_AddStaticTableRow
 
 ## Objectives
 To check if adding rows to static table objects under TDM module using WebPA protocol returns the expected error code.
@@ -4386,9 +4976,9 @@ None
 ---
 
 <details open>
-<summary><strong>Test Case 135: Validate WEBPA validate dynamic table row delete behavior for TDM.</strong></summary>
+<summary><strong>Test Case 153: Validate WEBPA validate dynamic table row delete behavior for TDM.</strong></summary>
 
-## Test Case 135: TDKB_DML_WEBPA_TDM_DeleteDynamicTableRow
+## Test Case 153: TDKB_DML_WEBPA_TDM_DeleteDynamicTableRow
 
 ## Objectives
 To check if deleting rows from dynamic table objects under TDM module using WebPA protocol returns the expected error code.
@@ -4418,9 +5008,9 @@ None
 ---
 
 <details open>
-<summary><strong>Test Case 136: Validate WEBPA validate static table row delete behavior for TDM.</strong></summary>
+<summary><strong>Test Case 154: Validate WEBPA validate static table row delete behavior for TDM.</strong></summary>
 
-## Test Case 136: TDKB_DML_WEBPA_TDM_DeleteStaticTableRow
+## Test Case 154: TDKB_DML_WEBPA_TDM_DeleteStaticTableRow
 
 ## Objectives
 To check if deleting rows from static table objects under TDM module using WebPA protocol returns the expected error code.
@@ -4450,9 +5040,9 @@ None
 ---
 
 <details open>
-<summary><strong>Test Case 137: Validate WEBPA get all parameter values for TDM.</strong></summary>
+<summary><strong>Test Case 155: Validate WEBPA get all parameter values for TDM.</strong></summary>
 
-## Test Case 137: TDKB_DML_WEBPA_TDM_GetAllParameterValues
+## Test Case 155: TDKB_DML_WEBPA_TDM_GetAllParameterValues
 
 ## Objectives
 To get the value of all TR-181 DML parameters under the TDM module using WebPA protocol and check if the value retrieved is from the expected values and if they are type compliant.
@@ -4482,9 +5072,9 @@ None
 ---
 
 <details open>
-<summary><strong>Test Case 138: Validate WEBPA validate read-only set rejection for TDM.</strong></summary>
+<summary><strong>Test Case 156: Validate WEBPA validate read-only set rejection for TDM.</strong></summary>
 
-## Test Case 138: TDKB_DML_WEBPA_TDM_SetReadOnlyParameters
+## Test Case 156: TDKB_DML_WEBPA_TDM_SetReadOnlyParameters
 
 ## Objectives
 To set all "read-only" TR-181 DML parameters under the Test and Diagnostic module using WebPA protocol and check if the set operation returns the read-only error code.
@@ -4516,9 +5106,9 @@ Negative
 ---
 
 <details open>
-<summary><strong>Test Case 139: Validate WEBPA validate write-access compliance for TDM.</strong></summary>
+<summary><strong>Test Case 157: Validate WEBPA validate write-access compliance for TDM.</strong></summary>
 
-## Test Case 139: TDKB_DML_WEBPA_TDM_WriteAccessComplianceCheck
+## Test Case 157: TDKB_DML_WEBPA_TDM_WriteAccessComplianceCheck
 
 ## Objectives
 To check if write operations using WebPA protocol does not return the read-only error code for all parameters in Test and Diagnostic module which are writable.
@@ -4551,9 +5141,9 @@ Positive
 ---
 
 <details open>
-<summary><strong>Test Case 140: Validate WEBPA validate write-type compliance for TDM.</strong></summary>
+<summary><strong>Test Case 158: Validate WEBPA validate write-type compliance for TDM.</strong></summary>
 
-## Test Case 140: TDKB_DML_WEBPA_TDM_WriteTypeComplianceCheck
+## Test Case 158: TDKB_DML_WEBPA_TDM_WriteTypeComplianceCheck
 
 ## Objectives
 To check if write operations via WebPA protocol return the expected error code for all writable parameters in Test and Diagnostics module using an invalid type.
@@ -4585,9 +5175,9 @@ Negative
 ---
 
 <details open>
-<summary><strong>Test Case 141: Validate WEBPA get all parameter values for TELEMETRY.</strong></summary>
+<summary><strong>Test Case 159: Validate WEBPA get all parameter values for TELEMETRY.</strong></summary>
 
-## Test Case 141: TDKB_DML_WEBPA_TELEMETRY_GetAllParameterValues
+## Test Case 159: TDKB_DML_WEBPA_TELEMETRY_GetAllParameterValues
 
 ## Objectives
 To get the value of all TR-181 DML parameters under the TELEMETRY module using WebPA protocol and check if the value retrieved is from the expected values and if they are type compliant.
@@ -4617,9 +5207,9 @@ None
 ---
 
 <details open>
-<summary><strong>Test Case 142: Validate WEBPA validate read-only set rejection for TELEMETRY.</strong></summary>
+<summary><strong>Test Case 160: Validate WEBPA validate read-only set rejection for TELEMETRY.</strong></summary>
 
-## Test Case 142: TDKB_DML_WEBPA_TELEMETRY_SetReadOnlyParameters
+## Test Case 160: TDKB_DML_WEBPA_TELEMETRY_SetReadOnlyParameters
 
 ## Objectives
 To set all "read-only" TR-181 DML parameters under the Telemetry module using WebPA protocol and check if the set operation returns the read-only error code.
@@ -4651,9 +5241,9 @@ Negative
 ---
 
 <details open>
-<summary><strong>Test Case 143: Validate WEBPA validate write-access compliance for TELEMETRY.</strong></summary>
+<summary><strong>Test Case 161: Validate WEBPA validate write-access compliance for TELEMETRY.</strong></summary>
 
-## Test Case 143: TDKB_DML_WEBPA_TELEMETRY_WriteAccessComplianceCheck
+## Test Case 161: TDKB_DML_WEBPA_TELEMETRY_WriteAccessComplianceCheck
 
 ## Objectives
 To check if write operations using WebPA protocol does not return the read-only error code for all parameters in Telemetry module which are writable.
@@ -4686,9 +5276,9 @@ Positive
 ---
 
 <details open>
-<summary><strong>Test Case 144: Validate WEBPA validate write-type compliance for TELEMETRY.</strong></summary>
+<summary><strong>Test Case 162: Validate WEBPA validate write-type compliance for TELEMETRY.</strong></summary>
 
-## Test Case 144: TDKB_DML_WEBPA_TELEMETRY_WriteTypeComplianceCheck
+## Test Case 162: TDKB_DML_WEBPA_TELEMETRY_WriteTypeComplianceCheck
 
 ## Objectives
 To check if write operations via WebPA protocol return the expected error code for all writable parameters in Telemetry module using an invalid type.
@@ -4720,9 +5310,9 @@ Negative
 ---
 
 <details open>
-<summary><strong>Test Case 145: Validate WEBPA validate static table row add behavior for VLANMANAGER.</strong></summary>
+<summary><strong>Test Case 163: Validate WEBPA validate static table row add behavior for VLANMANAGER.</strong></summary>
 
-## Test Case 145: TDKB_DML_WEBPA_VLANMANAGER_AddStaticTableRow
+## Test Case 163: TDKB_DML_WEBPA_VLANMANAGER_AddStaticTableRow
 
 ## Objectives
 To check if adding rows to static table objects under VLANMANAGER module using WebPA protocol returns the expected error code.
@@ -4752,9 +5342,9 @@ None
 ---
 
 <details open>
-<summary><strong>Test Case 146: Validate WEBPA validate static table row delete behavior for VLANMANAGER.</strong></summary>
+<summary><strong>Test Case 164: Validate WEBPA validate static table row delete behavior for VLANMANAGER.</strong></summary>
 
-## Test Case 146: TDKB_DML_WEBPA_VLANMANAGER_DeleteStaticTableRow
+## Test Case 164: TDKB_DML_WEBPA_VLANMANAGER_DeleteStaticTableRow
 
 ## Objectives
 To check if deleting rows from static table objects under VLANMANAGER module using WebPA protocol returns the expected error code.
@@ -4784,9 +5374,9 @@ None
 ---
 
 <details open>
-<summary><strong>Test Case 147: Validate WEBPA get all parameter values for VLANMANAGER.</strong></summary>
+<summary><strong>Test Case 165: Validate WEBPA get all parameter values for VLANMANAGER.</strong></summary>
 
-## Test Case 147: TDKB_DML_WEBPA_VLANMANAGER_GetAllParameterValues
+## Test Case 165: TDKB_DML_WEBPA_VLANMANAGER_GetAllParameterValues
 
 ## Objectives
 To get the value of all TR-181 DML parameters under the VLANMANAGER module using WebPA protocol and check if the value retrieved is from the expected values and if they are type compliant.
@@ -4816,9 +5406,9 @@ None
 ---
 
 <details open>
-<summary><strong>Test Case 148: Validate WEBPA validate read-only set rejection for VLANMANAGER.</strong></summary>
+<summary><strong>Test Case 166: Validate WEBPA validate read-only set rejection for VLANMANAGER.</strong></summary>
 
-## Test Case 148: TDKB_DML_WEBPA_VLANMANAGER_SetReadOnlyParameters
+## Test Case 166: TDKB_DML_WEBPA_VLANMANAGER_SetReadOnlyParameters
 
 ## Objectives
 To set all "read-only" TR-181 DML parameters under the Vlan Manager module using WebPA protocol and check if the set operation returns the read-only error code.
@@ -4850,9 +5440,9 @@ Negative
 ---
 
 <details open>
-<summary><strong>Test Case 149: Validate WEBPA validate write-access compliance for VLANMANAGER.</strong></summary>
+<summary><strong>Test Case 167: Validate WEBPA validate write-access compliance for VLANMANAGER.</strong></summary>
 
-## Test Case 149: TDKB_DML_WEBPA_VLANMANAGER_WriteAccessComplianceCheck
+## Test Case 167: TDKB_DML_WEBPA_VLANMANAGER_WriteAccessComplianceCheck
 
 ## Objectives
 To check if write operations using WebPA protocol does not return the read-only error code for all parameters in Vlan Manager module which are writable.
@@ -4885,9 +5475,9 @@ Positive
 ---
 
 <details open>
-<summary><strong>Test Case 150: Validate WEBPA validate write-type compliance for VLANMANAGER.</strong></summary>
+<summary><strong>Test Case 168: Validate WEBPA validate write-type compliance for VLANMANAGER.</strong></summary>
 
-## Test Case 150: TDKB_DML_WEBPA_VLANMANAGER_WriteTypeComplianceCheck
+## Test Case 168: TDKB_DML_WEBPA_VLANMANAGER_WriteTypeComplianceCheck
 
 ## Objectives
 To check if write operations via WebPA protocol return the expected error code for all writable parameters in Vlan Manager module using an invalid type.
@@ -4919,9 +5509,9 @@ Negative
 ---
 
 <details open>
-<summary><strong>Test Case 151: Validate WEBPA validate dynamic table row add behavior for WANMANAGER.</strong></summary>
+<summary><strong>Test Case 169: Validate WEBPA validate dynamic table row add behavior for WANMANAGER.</strong></summary>
 
-## Test Case 151: TDKB_DML_WEBPA_WANMANAGER_AddDynamicTableRow
+## Test Case 169: TDKB_DML_WEBPA_WANMANAGER_AddDynamicTableRow
 
 ## Objectives
 To check if adding rows to dynamic table objects under Wan Manager module using WebPA protocol returns the expected error code.
@@ -4951,9 +5541,9 @@ None
 ---
 
 <details open>
-<summary><strong>Test Case 152: Validate WEBPA validate static table row add behavior for WANMANAGER.</strong></summary>
+<summary><strong>Test Case 170: Validate WEBPA validate static table row add behavior for WANMANAGER.</strong></summary>
 
-## Test Case 152: TDKB_DML_WEBPA_WANMANAGER_AddStaticTableRow
+## Test Case 170: TDKB_DML_WEBPA_WANMANAGER_AddStaticTableRow
 
 ## Objectives
 To check if adding rows to static table objects under WANMANAGER module using WebPA protocol returns the expected error code.
@@ -4983,9 +5573,9 @@ None
 ---
 
 <details open>
-<summary><strong>Test Case 153: Validate WEBPA validate dynamic table row delete behavior for WANMANAGER.</strong></summary>
+<summary><strong>Test Case 171: Validate WEBPA validate dynamic table row delete behavior for WANMANAGER.</strong></summary>
 
-## Test Case 153: TDKB_DML_WEBPA_WANMANAGER_DeleteDynamicTableRow
+## Test Case 171: TDKB_DML_WEBPA_WANMANAGER_DeleteDynamicTableRow
 
 ## Objectives
 To check if deleting rows from dynamic table objects under WANMANAGER module using WebPA protocol returns the expected error code.
@@ -5015,9 +5605,9 @@ None
 ---
 
 <details open>
-<summary><strong>Test Case 154: Validate WEBPA validate static table row delete behavior for WANMANAGER.</strong></summary>
+<summary><strong>Test Case 172: Validate WEBPA validate static table row delete behavior for WANMANAGER.</strong></summary>
 
-## Test Case 154: TDKB_DML_WEBPA_WANMANAGER_DeleteStaticTableRow
+## Test Case 172: TDKB_DML_WEBPA_WANMANAGER_DeleteStaticTableRow
 
 ## Objectives
 To check if deleting rows from static table objects under WANMANAGER module using WebPA protocol returns the expected error code.
@@ -5047,9 +5637,9 @@ None
 ---
 
 <details open>
-<summary><strong>Test Case 155: Validate WEBPA get all parameter values for WANMANAGER.</strong></summary>
+<summary><strong>Test Case 173: Validate WEBPA get all parameter values for WANMANAGER.</strong></summary>
 
-## Test Case 155: TDKB_DML_WEBPA_WANMANAGER_GetAllParameterValues
+## Test Case 173: TDKB_DML_WEBPA_WANMANAGER_GetAllParameterValues
 
 ## Objectives
 To get the value of all TR-181 DML parameters under the WANMANAGER module using WebPA protocol and check if the value retrieved is from the expected values and if they are type compliant.
@@ -5079,9 +5669,9 @@ None
 ---
 
 <details open>
-<summary><strong>Test Case 156: Validate WEBPA validate read-only set rejection for WANMANAGER.</strong></summary>
+<summary><strong>Test Case 174: Validate WEBPA validate read-only set rejection for WANMANAGER.</strong></summary>
 
-## Test Case 156: TDKB_DML_WEBPA_WANMANAGER_SetReadOnlyParameters
+## Test Case 174: TDKB_DML_WEBPA_WANMANAGER_SetReadOnlyParameters
 
 ## Objectives
 To set all "read-only" TR-181 DML parameters under the Wan Manager module using WebPA protocol and check if the set operation returns the read-only error code.
@@ -5113,9 +5703,9 @@ Negative
 ---
 
 <details open>
-<summary><strong>Test Case 157: Validate WEBPA validate write-access compliance for WANMANAGER.</strong></summary>
+<summary><strong>Test Case 175: Validate WEBPA validate write-access compliance for WANMANAGER.</strong></summary>
 
-## Test Case 157: TDKB_DML_WEBPA_WANMANAGER_WriteAccessComplianceCheck
+## Test Case 175: TDKB_DML_WEBPA_WANMANAGER_WriteAccessComplianceCheck
 
 ## Objectives
 To check if write operations using WebPA protocol does not return the read-only error code for all parameters in Wan Manager module which are writable.
@@ -5148,9 +5738,9 @@ Positive
 ---
 
 <details open>
-<summary><strong>Test Case 158: Validate WEBPA validate write-type compliance for WANMANAGER.</strong></summary>
+<summary><strong>Test Case 176: Validate WEBPA validate write-type compliance for WANMANAGER.</strong></summary>
 
-## Test Case 158: TDKB_DML_WEBPA_WANMANAGER_WriteTypeComplianceCheck
+## Test Case 176: TDKB_DML_WEBPA_WANMANAGER_WriteTypeComplianceCheck
 
 ## Objectives
 To check if write operations via WebPA protocol return the expected error code for all writable parameters in Wan Manager module using an invalid type.
@@ -5182,9 +5772,9 @@ Negative
 ---
 
 <details open>
-<summary><strong>Test Case 159: Validate WEBPA get all parameter values for XDNS.</strong></summary>
+<summary><strong>Test Case 177: Validate WEBPA get all parameter values for XDNS.</strong></summary>
 
-## Test Case 159: TDKB_DML_WEBPA_XDNS_GetAllParameterValues
+## Test Case 177: TDKB_DML_WEBPA_XDNS_GetAllParameterValues
 
 ## Objectives
 To get the value of all TR-181 DML parameters under the XDNS module using WebPA protocol and check if the value retrieved is from the expected values and if they are type compliant.
@@ -5214,9 +5804,9 @@ None
 ---
 
 <details open>
-<summary><strong>Test Case 160: Validate WEBPA validate read-only set rejection for XDNS.</strong></summary>
+<summary><strong>Test Case 178: Validate WEBPA validate read-only set rejection for XDNS.</strong></summary>
 
-## Test Case 160: TDKB_DML_WEBPA_XDNS_SetReadOnlyParameters
+## Test Case 178: TDKB_DML_WEBPA_XDNS_SetReadOnlyParameters
 
 ## Objectives
 To set all "read-only" TR-181 DML parameters under the XDNS module using WebPA protocol and check if the set operation returns the read-only error code.
@@ -5248,9 +5838,9 @@ Negative
 ---
 
 <details open>
-<summary><strong>Test Case 161: Validate WEBPA validate write-access compliance for XDNS.</strong></summary>
+<summary><strong>Test Case 179: Validate WEBPA validate write-access compliance for XDNS.</strong></summary>
 
-## Test Case 161: TDKB_DML_WEBPA_XDNS_WriteAccessComplianceCheck
+## Test Case 179: TDKB_DML_WEBPA_XDNS_WriteAccessComplianceCheck
 
 ## Objectives
 To check if write operations using WebPA protocol does not return the read-only error code for all parameters in XDNS module which are writable.
@@ -5283,9 +5873,9 @@ Positive
 ---
 
 <details open>
-<summary><strong>Test Case 162: Validate WEBPA validate write-type compliance for XDNS.</strong></summary>
+<summary><strong>Test Case 180: Validate WEBPA validate write-type compliance for XDNS.</strong></summary>
 
-## Test Case 162: TDKB_DML_WEBPA_XDNS_WriteTypeComplianceCheck
+## Test Case 180: TDKB_DML_WEBPA_XDNS_WriteTypeComplianceCheck
 
 ## Objectives
 To check if write operations via WebPA protocol return the expected error code for all writable parameters in XDNS module using an invalid type.
@@ -5316,8 +5906,414 @@ Negative
 
 ---
 
+<details open>
+<summary><strong>Test Case 181: Validate WEBPA get all parameter values for Remote Debugger.</strong></summary>
+
+## Test Case 181: TDKB_DML_WEBPA_REMOTEDEBUGGER_GetAllParameterValues
+
+## Objectives
+To retrieve the applicable Remote Debugger module values through WebPA and check their type and configured expected-value compliance.
+
+## Test Case ID
+TC_TDKB_DML_267
+
+## Test Type
+Positive
+
+## Test Environment
+| Component |
+|-----------|
+| DUT - Device under test |
+| WebPA server - Request routing endpoint for WebPA operations |
+
+## Test Configuration
+None
+
+## Test Procedure and Expected Results
+| Step Number | DUT | TDK Validation and Expected Results |
+|---|------------------------------|------------------------------|
+| 1 | <small>Identify readable parameters in the component configuration</small> | <small>Confirm the applicable GET list is available. If the condition is met CONTINUE, else FAIL</small> |
+| 2 | <small>Perform GET for each applicable parameter</small> | <small>Verify successful retrieval and datatype/expected-value compliance. If the condition is met PASS, else FAIL</small> |
 </details>
 
 ---
 
+<details open>
+<summary><strong>Test Case 182: Validate WEBPA validate read-only set rejection for Remote Debugger.</strong></summary>
+
+## Test Case 182: TDKB_DML_WEBPA_REMOTEDEBUGGER_SetReadOnlyParameters
+
+## Objectives
+To verify that SET operations on read-only parameters under the Remote Debugger module are rejected through WebPA.
+
+## Test Case ID
+TC_TDKB_DML_268
+
+## Test Type
+Negative
+
+## Test Environment
+| Component |
+|-----------|
+| DUT - Device under test |
+| WebPA server - Request routing endpoint for WebPA operations |
+
+## Test Configuration
+| Parameter | Value |
+|-----------|-------|
+| Read-only parameters under module scope | Valid-type test values |
+
+## Test Procedure and Expected Results
+| Step Number | DUT | TDK Validation and Expected Results |
+|---|------------------------------|------------------------------|
+| 1 | <small>Select applicable read-only parameters and capture their current values</small> | <small>Confirm targets are available for validation. If the condition is met CONTINUE, else FAIL</small> |
+| 2 | <small>Attempt SET using valid-type values on read-only parameters</small> | <small>Verify each operation returns the expected read-only rejection (9008). If the condition is met PASS, else FAIL</small> |
+</details>
+
+---
+
+<details open>
+<summary><strong>Test Case 183: Validate WEBPA validate write-access compliance for Remote Debugger.</strong></summary>
+
+## Test Case 183: TDKB_DML_WEBPA_REMOTEDEBUGGER_WriteAccessComplianceCheck
+
+## Objectives
+To verify writable parameters under the Remote Debugger module do not return the read-only error 9008 when SET is attempted through WebPA.
+
+## Test Case ID
+TC_TDKB_DML_269
+
+## Test Type
+Positive
+
+## Test Environment
+| Component |
+|-----------|
+| DUT - Device under test |
+| WebPA server - Request routing endpoint for WebPA operations |
+
+## Test Configuration
+| Parameter | Value |
+|-----------|-------|
+| Writable parameters under module scope | Current runtime value or configured safe value |
+
+## Test Procedure and Expected Results
+| Step Number | DUT | TDK Validation and Expected Results |
+|---|------------------------------|------------------------------|
+| 1 | <small>Select applicable writable parameters</small> | <small>Confirm the write-access target list is prepared. If the condition is met CONTINUE, else FAIL</small> |
+| 2 | <small>Retrieve current values where supported</small> | <small>Confirm suitable values are available for SET. If the condition is met CONTINUE, else FAIL</small> |
+| 3 | <small>Attempt SET using the selected values</small> | <small>Verify the operation does not return read-only error 9008. If the condition is met PASS, else FAIL</small> |
+</details>
+
+---
+
+<details open>
+<summary><strong>Test Case 184: Validate WEBPA validate write-type compliance for Remote Debugger.</strong></summary>
+
+## Test Case 184: TDKB_DML_WEBPA_REMOTEDEBUGGER_WriteTypeComplianceCheck
+
+## Objectives
+To verify that writable parameters under the Remote Debugger module reject incompatible datatypes through WebPA.
+
+## Test Case ID
+TC_TDKB_DML_270
+
+## Test Type
+Negative
+
+## Test Environment
+| Component |
+|-----------|
+| DUT - Device under test |
+| WebPA server - Request routing endpoint for WebPA operations |
+
+## Test Configuration
+| Parameter | Value |
+|-----------|-------|
+| Writable parameters under module scope | Invalid datatype values |
+
+## Test Procedure and Expected Results
+| Step Number | DUT | TDK Validation and Expected Results |
+|---|------------------------------|------------------------------|
+| 1 | <small>Select writable parameters and prepare incompatible datatype inputs</small> | <small>Confirm the negative-test inputs are available. If the condition is met CONTINUE, else FAIL</small> |
+| 2 | <small>Attempt SET with an incompatible datatype</small> | <small>Verify rejection with the expected invalid-type error 9006. If the condition is met PASS, else FAIL</small> |
+</details>
+
+---
+
+<details open>
+<summary><strong>Test Case 185: Validate WEBPA get all parameter values for DHCP Manager.</strong></summary>
+
+## Test Case 185: TDKB_DML_WEBPA_DHCPMANAGER_GetAllParameterValues
+
+## Objectives
+To retrieve the applicable DHCP Manager module values through WebPA and check their type and configured expected-value compliance.
+
+## Test Case ID
+TC_TDKB_DML_283
+
+## Test Type
+Positive
+
+## Test Environment
+| Component |
+|-----------|
+| DUT - Device under test |
+| WebPA server - Request routing endpoint for WebPA operations |
+
+## Test Configuration
+None
+
+## Test Procedure and Expected Results
+| Step Number | DUT | TDK Validation and Expected Results |
+|---|------------------------------|------------------------------|
+| 1 | <small>Identify readable parameters in the component configuration</small> | <small>Confirm the applicable GET list is available. If the condition is met CONTINUE, else FAIL</small> |
+| 2 | <small>Perform GET for each applicable parameter</small> | <small>Verify successful retrieval and datatype/expected-value compliance. If the condition is met PASS, else FAIL</small> |
+</details>
+
+---
+
+<details open>
+<summary><strong>Test Case 186: Validate WEBPA validate read-only set rejection for DHCP Manager.</strong></summary>
+
+## Test Case 186: TDKB_DML_WEBPA_DHCPMANAGER_SetReadOnlyParameters
+
+## Objectives
+To verify that SET operations on read-only parameters under the DHCP Manager module are rejected through WebPA.
+
+## Test Case ID
+TC_TDKB_DML_284
+
+## Test Type
+Negative
+
+## Test Environment
+| Component |
+|-----------|
+| DUT - Device under test |
+| WebPA server - Request routing endpoint for WebPA operations |
+
+## Test Configuration
+| Parameter | Value |
+|-----------|-------|
+| Read-only parameters under module scope | Valid-type test values |
+
+## Test Procedure and Expected Results
+| Step Number | DUT | TDK Validation and Expected Results |
+|---|------------------------------|------------------------------|
+| 1 | <small>Select applicable read-only parameters and capture their current values</small> | <small>Confirm targets are available for validation. If the condition is met CONTINUE, else FAIL</small> |
+| 2 | <small>Attempt SET using valid-type values on read-only parameters</small> | <small>Verify each operation returns the expected read-only rejection (9008). If the condition is met PASS, else FAIL</small> |
+</details>
+
+---
+
+<details open>
+<summary><strong>Test Case 187: Validate WEBPA validate write-access compliance for DHCP Manager.</strong></summary>
+
+## Test Case 187: TDKB_DML_WEBPA_DHCPMANAGER_WriteAccessComplianceCheck
+
+## Objectives
+To verify writable parameters under the DHCP Manager module do not return the read-only error 9008 when SET is attempted through WebPA.
+
+## Test Case ID
+TC_TDKB_DML_285
+
+## Test Type
+Positive
+
+## Test Environment
+| Component |
+|-----------|
+| DUT - Device under test |
+| WebPA server - Request routing endpoint for WebPA operations |
+
+## Test Configuration
+| Parameter | Value |
+|-----------|-------|
+| Writable parameters under module scope | Current runtime value or configured safe value |
+
+## Test Procedure and Expected Results
+| Step Number | DUT | TDK Validation and Expected Results |
+|---|------------------------------|------------------------------|
+| 1 | <small>Select applicable writable parameters</small> | <small>Confirm the write-access target list is prepared. If the condition is met CONTINUE, else FAIL</small> |
+| 2 | <small>Retrieve current values where supported</small> | <small>Confirm suitable values are available for SET. If the condition is met CONTINUE, else FAIL</small> |
+| 3 | <small>Attempt SET using the selected values</small> | <small>Verify the operation does not return read-only error 9008. If the condition is met PASS, else FAIL</small> |
+</details>
+
+---
+
+<details open>
+<summary><strong>Test Case 188: Validate WEBPA validate write-type compliance for DHCP Manager.</strong></summary>
+
+## Test Case 188: TDKB_DML_WEBPA_DHCPMANAGER_WriteTypeComplianceCheck
+
+## Objectives
+To verify that writable parameters under the DHCP Manager module reject incompatible datatypes through WebPA.
+
+## Test Case ID
+TC_TDKB_DML_286
+
+## Test Type
+Negative
+
+## Test Environment
+| Component |
+|-----------|
+| DUT - Device under test |
+| WebPA server - Request routing endpoint for WebPA operations |
+
+## Test Configuration
+| Parameter | Value |
+|-----------|-------|
+| Writable parameters under module scope | Invalid datatype values |
+
+## Test Procedure and Expected Results
+| Step Number | DUT | TDK Validation and Expected Results |
+|---|------------------------------|------------------------------|
+| 1 | <small>Select writable parameters and prepare incompatible datatype inputs</small> | <small>Confirm the negative-test inputs are available. If the condition is met CONTINUE, else FAIL</small> |
+| 2 | <small>Attempt SET with an incompatible datatype</small> | <small>Verify rejection with the expected invalid-type error 9006. If the condition is met PASS, else FAIL</small> |
+</details>
+
+---
+
+<details open>
+<summary><strong>Test Case 189: Validate WEBPA validate add on static tables for DHCP Manager.</strong></summary>
+
+## Test Case 189: TDKB_DML_WEBPA_DHCPMANAGER_AddStaticTableRow
+
+## Objectives
+To validate the expected ADD behavior for applicable static tables under the DHCP Manager module through WebPA.
+
+## Test Case ID
+TC_TDKB_DML_287
+
+## Test Type
+Negative
+
+## Test Environment
+| Component |
+|-----------|
+| DUT - Device under test |
+| WebPA server - Request routing endpoint for WebPA operations |
+
+## Test Configuration
+| Parameter | Value |
+|-----------|-------|
+| Static tables under module scope | Applicable existing/test row context |
+
+## Test Procedure and Expected Results
+| Step Number | DUT | TDK Validation and Expected Results |
+|---|------------------------------|------------------------------|
+| 1 | <small>Identify eligible tables and their configured row-operation capability</small> | <small>Confirm the applicable table list is available. If the condition is met CONTINUE, else FAIL</small> |
+| 2 | <small>Attempt the configured ADD operation on an appropriate test table/row</small> | <small>Verify the ADD result matches the table capability and does not leave unintended rows. If the condition is met PASS, else FAIL</small> |
+</details>
+
+---
+
+<details open>
+<summary><strong>Test Case 190: Validate WEBPA validate delete on static tables for DHCP Manager.</strong></summary>
+
+## Test Case 190: TDKB_DML_WEBPA_DHCPMANAGER_DeleteStaticTableRow
+
+## Objectives
+To validate the expected DELETE behavior for applicable static tables under the DHCP Manager module through WebPA.
+
+## Test Case ID
+TC_TDKB_DML_288
+
+## Test Type
+Negative
+
+## Test Environment
+| Component |
+|-----------|
+| DUT - Device under test |
+| WebPA server - Request routing endpoint for WebPA operations |
+
+## Test Configuration
+| Parameter | Value |
+|-----------|-------|
+| Static tables under module scope | Applicable existing/test row context |
+
+## Test Procedure and Expected Results
+| Step Number | DUT | TDK Validation and Expected Results |
+|---|------------------------------|------------------------------|
+| 1 | <small>Identify eligible tables and their configured row-operation capability</small> | <small>Confirm the applicable table list is available. If the condition is met CONTINUE, else FAIL</small> |
+| 2 | <small>Attempt the configured DELETE operation on an appropriate test table/row</small> | <small>Verify the DELETE result matches the table capability and does not leave unintended rows. If the condition is met PASS, else FAIL</small> |
+</details>
+
+---
+
+<details open>
+<summary><strong>Test Case 191: Validate WEBPA validate add on dynamic tables for DHCP Manager.</strong></summary>
+
+## Test Case 191: TDKB_DML_WEBPA_DHCPMANAGER_AddDynamicTableRow
+
+## Objectives
+To validate the expected ADD behavior for applicable dynamic tables under the DHCP Manager module through WebPA.
+
+## Test Case ID
+TC_TDKB_DML_289
+
+## Test Type
+Negative
+
+## Test Environment
+| Component |
+|-----------|
+| DUT - Device under test |
+| WebPA server - Request routing endpoint for WebPA operations |
+
+## Test Configuration
+| Parameter | Value |
+|-----------|-------|
+| Dynamic tables under module scope | Applicable existing/test row context |
+
+## Test Procedure and Expected Results
+| Step Number | DUT | TDK Validation and Expected Results |
+|---|------------------------------|------------------------------|
+| 1 | <small>Identify eligible tables and their configured row-operation capability</small> | <small>Confirm the applicable table list is available. If the condition is met CONTINUE, else FAIL</small> |
+| 2 | <small>Attempt the configured ADD operation on an appropriate test table/row</small> | <small>Verify the ADD result matches the table capability and does not leave unintended rows. If the condition is met PASS, else FAIL</small> |
+</details>
+
+---
+
+<details open>
+<summary><strong>Test Case 192: Validate WEBPA validate delete on dynamic tables for DHCP Manager.</strong></summary>
+
+## Test Case 192: TDKB_DML_WEBPA_DHCPMANAGER_DeleteDynamicTableRow
+
+## Objectives
+To validate the expected DELETE behavior for applicable dynamic tables under the DHCP Manager module through WebPA.
+
+## Test Case ID
+TC_TDKB_DML_290
+
+## Test Type
+Negative
+
+## Test Environment
+| Component |
+|-----------|
+| DUT - Device under test |
+| WebPA server - Request routing endpoint for WebPA operations |
+
+## Test Configuration
+| Parameter | Value |
+|-----------|-------|
+| Dynamic tables under module scope | Applicable existing/test row context |
+
+## Test Procedure and Expected Results
+| Step Number | DUT | TDK Validation and Expected Results |
+|---|------------------------------|------------------------------|
+| 1 | <small>Identify eligible tables and their configured row-operation capability</small> | <small>Confirm the applicable table list is available. If the condition is met CONTINUE, else FAIL</small> |
+| 2 | <small>Attempt the configured DELETE operation on an appropriate test table/row</small> | <small>Verify the DELETE result matches the table capability and does not leave unintended rows. If the condition is met PASS, else FAIL</small> |
+</details>
+
+---
+
+
+</details>
+
+---
 
