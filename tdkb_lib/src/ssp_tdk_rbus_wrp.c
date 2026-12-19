@@ -84,13 +84,18 @@ int ssp_rbus_open() {
 
     int result = RETURN_ERR;
     int ret = RBUS_ERROR_SUCCESS;
+    rbusHandle_t new_handle = NULL;
 
     if (bus_handle)
     {
-        rbus_close(bus_handle);
+        if (ssp_rbus_close() != RETURN_OK)
+        {
+            DEBUG_PRINT(DEBUG_ERROR, "Cannot reopen RBUS: closing the existing handle failed\n");
+            return RETURN_ERR;
+        }
     }
 
-    ret = rbus_open(&bus_handle, "tdk_b");
+    ret = rbus_open(&new_handle, "tdk_b");
 
     if(ret != RBUS_ERROR_SUCCESS)
     {
@@ -99,6 +104,7 @@ int ssp_rbus_open() {
     }
     else
     {
+        bus_handle = new_handle;
         DEBUG_PRINT(DEBUG_ERROR, "rbus_open was successful, return value is %d \n",ret);
         result = RETURN_OK;
     }
@@ -130,6 +136,7 @@ int ssp_rbus_close( ) {
         }
         else
         {
+            bus_handle = NULL;
             DEBUG_PRINT(DEBUG_ERROR, "rbus_close was successful, return value is %d \n",ret);
             result = RETURN_OK;
         }
