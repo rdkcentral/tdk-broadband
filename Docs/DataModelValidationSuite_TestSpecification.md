@@ -3374,7 +3374,7 @@ Negative
 | Step Number | DUT | TDK Validation and Expected Results |
 |---|------------------------------|------------------------------|
 | 1 | <small>Select applicable read-only parameters and capture their current values</small> | <small>Confirm targets are available for validation. If the condition is met CONTINUE, else FAIL</small> |
-| 2 | <small>Attempt SET using valid-type values on read-only parameters</small> | <small>Verify each operation returns the expected read-only rejection (9008). If the condition is met PASS, else FAIL</small> |
+| 2 | <small>Attempt SET using valid-type values on read-only parameters</small> | <small>Verify each operation returns the expected read-only error behavior. If the condition is met PASS, else FAIL</small> |
 </details>
 
 ---
@@ -3385,7 +3385,7 @@ Negative
 ## Test Case 105: TDKB_DML_TR181_REMOTEDEBUGGER_WriteAccessComplianceCheck
 
 ## Objectives
-To verify writable parameters under the Remote Debugger module do not return the read-only error 9008 when SET is attempted through TR181.
+To verify writable parameters under the Remote Debugger module do not return the read-only error when SET is attempted through TR181.
 
 ## Test Case ID
 TC_TDKB_DML_265
@@ -3408,7 +3408,7 @@ Positive
 |---|------------------------------|------------------------------|
 | 1 | <small>Select applicable writable parameters</small> | <small>Confirm the write-access target list is prepared. If the condition is met CONTINUE, else FAIL</small> |
 | 2 | <small>Retrieve current values where supported</small> | <small>Confirm suitable values are available for SET. If the condition is met CONTINUE, else FAIL</small> |
-| 3 | <small>Attempt SET using the selected values</small> | <small>Verify the operation does not return read-only error 9008. If the condition is met PASS, else FAIL</small> |
+| 3 | <small>Attempt SET using the selected values</small> | <small>Verify the operation does not return read-only rejection behavior. If the condition is met PASS, else FAIL</small> |
 </details>
 
 ---
@@ -3441,7 +3441,7 @@ Negative
 | Step Number | DUT | TDK Validation and Expected Results |
 |---|------------------------------|------------------------------|
 | 1 | <small>Select writable parameters and prepare incompatible datatype inputs</small> | <small>Confirm the negative-test inputs are available. If the condition is met CONTINUE, else FAIL</small> |
-| 2 | <small>Attempt SET with an incompatible datatype</small> | <small>Verify rejection with the expected invalid-type error 9006. If the condition is met PASS, else FAIL</small> |
+| 2 | <small>Attempt SET with an incompatible datatype</small> | <small>Verify rejection with the expected type-mismatch behavior. If the condition is met PASS, else FAIL</small> |
 </details>
 
 ---
@@ -3536,7 +3536,7 @@ Negative
 | Step Number | DUT | TDK Validation and Expected Results |
 |---|------------------------------|------------------------------|
 | 1 | <small>Select applicable read-only parameters and capture their current values</small> | <small>Confirm targets are available for validation. If the condition is met CONTINUE, else FAIL</small> |
-| 2 | <small>Attempt SET using valid-type values on read-only parameters</small> | <small>Verify each operation returns the expected read-only rejection (9008). If the condition is met PASS, else FAIL</small> |
+| 2 | <small>Attempt SET using valid-type values on read-only parameters</small> | <small>Verify each operation returns the expected read-only error behavior. If the condition is met PASS, else FAIL</small> |
 </details>
 
 ---
@@ -3547,7 +3547,7 @@ Negative
 ## Test Case 110: TDKB_DML_TR181_DHCPMANAGER_WriteAccessComplianceCheck
 
 ## Objectives
-To verify writable parameters under the DHCP Manager module do not return the read-only error 9008 when SET is attempted through TR181.
+To verify writable parameters under the DHCP Manager module do not return the read-only error when SET is attempted through TR181.
 
 ## Test Case ID
 TC_TDKB_DML_274
@@ -3570,7 +3570,7 @@ Positive
 |---|------------------------------|------------------------------|
 | 1 | <small>Select applicable writable parameters</small> | <small>Confirm the write-access target list is prepared. If the condition is met CONTINUE, else FAIL</small> |
 | 2 | <small>Retrieve current values where supported</small> | <small>Confirm suitable values are available for SET. If the condition is met CONTINUE, else FAIL</small> |
-| 3 | <small>Attempt SET using the selected values</small> | <small>Verify the operation does not return read-only error 9008. If the condition is met PASS, else FAIL</small> |
+| 3 | <small>Attempt SET using the selected values</small> | <small>Verify the operation does not return read-only rejection behavior. If the condition is met PASS, else FAIL</small> |
 </details>
 
 ---
@@ -3603,7 +3603,7 @@ Negative
 | Step Number | DUT | TDK Validation and Expected Results |
 |---|------------------------------|------------------------------|
 | 1 | <small>Select writable parameters and prepare incompatible datatype inputs</small> | <small>Confirm the negative-test inputs are available. If the condition is met CONTINUE, else FAIL</small> |
-| 2 | <small>Attempt SET with an incompatible datatype</small> | <small>Verify rejection with the expected invalid-type error 9006. If the condition is met PASS, else FAIL</small> |
+| 2 | <small>Attempt SET with an incompatible datatype</small> | <small>Verify rejection with the expected type-mismatch behavior. If the condition is met PASS, else FAIL</small> |
 </details>
 
 ---
@@ -5967,7 +5967,7 @@ Negative
 | Step Number | DUT | TDK Validation and Expected Results |
 |---|------------------------------|------------------------------|
 | 1 | <small>Select applicable read-only parameters and capture their current values</small> | <small>Confirm targets are available for validation. If the condition is met CONTINUE, else FAIL</small> |
-| 2 | <small>Attempt SET using valid-type values on read-only parameters</small> | <small>Verify each operation returns the expected read-only rejection (9008). If the condition is met PASS, else FAIL</small> |
+| 2 | <small>Attempt SET using valid-type values on read-only parameters</small> | <small>Verify each operation returns the expected read-only error behavior. If the condition is met PASS, else FAIL</small> |
 </details>
 
 ---
@@ -5978,7 +5978,7 @@ Negative
 ## Test Case 183: TDKB_DML_WEBPA_REMOTEDEBUGGER_WriteAccessComplianceCheck
 
 ## Objectives
-To verify writable parameters under the Remote Debugger module do not return the read-only error 9008 when SET is attempted through WebPA.
+To verify writable parameters under the Remote Debugger module do not return the read-only error when SET is attempted through WebPA.
 
 ## Test Case ID
 TC_TDKB_DML_269
@@ -6002,7 +6002,7 @@ Positive
 |---|------------------------------|------------------------------|
 | 1 | <small>Select applicable writable parameters</small> | <small>Confirm the write-access target list is prepared. If the condition is met CONTINUE, else FAIL</small> |
 | 2 | <small>Retrieve current values where supported</small> | <small>Confirm suitable values are available for SET. If the condition is met CONTINUE, else FAIL</small> |
-| 3 | <small>Attempt SET using the selected values</small> | <small>Verify the operation does not return read-only error 9008. If the condition is met PASS, else FAIL</small> |
+| 3 | <small>Attempt SET using the selected values</small> | <small>Verify the operation does not return read-only rejection behavior. If the condition is met PASS, else FAIL</small> |
 </details>
 
 ---
@@ -6036,7 +6036,7 @@ Negative
 | Step Number | DUT | TDK Validation and Expected Results |
 |---|------------------------------|------------------------------|
 | 1 | <small>Select writable parameters and prepare incompatible datatype inputs</small> | <small>Confirm the negative-test inputs are available. If the condition is met CONTINUE, else FAIL</small> |
-| 2 | <small>Attempt SET with an incompatible datatype</small> | <small>Verify rejection with the expected invalid-type error 9006. If the condition is met PASS, else FAIL</small> |
+| 2 | <small>Attempt SET with an incompatible datatype</small> | <small>Verify rejection with the expected type-mismatch behavior. If the condition is met PASS, else FAIL</small> |
 </details>
 
 ---
@@ -6102,7 +6102,7 @@ Negative
 | Step Number | DUT | TDK Validation and Expected Results |
 |---|------------------------------|------------------------------|
 | 1 | <small>Select applicable read-only parameters and capture their current values</small> | <small>Confirm targets are available for validation. If the condition is met CONTINUE, else FAIL</small> |
-| 2 | <small>Attempt SET using valid-type values on read-only parameters</small> | <small>Verify each operation returns the expected read-only rejection (9008). If the condition is met PASS, else FAIL</small> |
+| 2 | <small>Attempt SET using valid-type values on read-only parameters</small> | <small>Verify each operation returns the expected read-only error behavior. If the condition is met PASS, else FAIL</small> |
 </details>
 
 ---
@@ -6113,7 +6113,7 @@ Negative
 ## Test Case 187: TDKB_DML_WEBPA_DHCPMANAGER_WriteAccessComplianceCheck
 
 ## Objectives
-To verify writable parameters under the DHCP Manager module do not return the read-only error 9008 when SET is attempted through WebPA.
+To verify writable parameters under the DHCP Manager module do not return the read-only error when SET is attempted through WebPA.
 
 ## Test Case ID
 TC_TDKB_DML_285
@@ -6137,7 +6137,7 @@ Positive
 |---|------------------------------|------------------------------|
 | 1 | <small>Select applicable writable parameters</small> | <small>Confirm the write-access target list is prepared. If the condition is met CONTINUE, else FAIL</small> |
 | 2 | <small>Retrieve current values where supported</small> | <small>Confirm suitable values are available for SET. If the condition is met CONTINUE, else FAIL</small> |
-| 3 | <small>Attempt SET using the selected values</small> | <small>Verify the operation does not return read-only error 9008. If the condition is met PASS, else FAIL</small> |
+| 3 | <small>Attempt SET using the selected values</small> | <small>Verify the operation does not return read-only rejection behavior. If the condition is met PASS, else FAIL</small> |
 </details>
 
 ---
@@ -6171,7 +6171,7 @@ Negative
 | Step Number | DUT | TDK Validation and Expected Results |
 |---|------------------------------|------------------------------|
 | 1 | <small>Select writable parameters and prepare incompatible datatype inputs</small> | <small>Confirm the negative-test inputs are available. If the condition is met CONTINUE, else FAIL</small> |
-| 2 | <small>Attempt SET with an incompatible datatype</small> | <small>Verify rejection with the expected invalid-type error 9006. If the condition is met PASS, else FAIL</small> |
+| 2 | <small>Attempt SET with an incompatible datatype</small> | <small>Verify rejection with the expected type-mismatch behavior. If the condition is met PASS, else FAIL</small> |
 </details>
 
 ---
