@@ -31,7 +31,7 @@ Credentials (`PRIMARY_PSK`, SSH) are injected from secret storage and are not st
 
 ### Test Bed Configuration Variables
 
-The variables listed here support the Automatable tests (TC-01–25); variables used only by the Advanced/Manual tests (TC-26–35) are defined within those tests.
+The variables listed here support the Automatable tests (TC-01–27); variables used only by the Advanced/Manual tests (TC-28–37) are defined within those tests.
 
 | Variable name | Description / purpose | Value or source |
 |---|---|---|
@@ -40,6 +40,9 @@ The variables listed here support the Automatable tests (TC-01–25); variables 
 | `<dut_lan_interface>` | DUT LAN bridge interface | Populated per test bed |
 | `<lan_client_interface>` | Wired client interface | Populated per test bed |
 | `<wifi_client_interface>` | WiFi client interface | Populated per test bed |
+| `<simulator_ipv6_address>` | Simulator IPv6 address reachable from the LAN | Populated per test bed |
+| `<dut_lan_ipv4_address>` | DUT LAN IPv4 address (wired client gateway) | Populated per test bed |
+| `<dut_lan_global_ipv6_address>` | DUT LAN global IPv6 address | Read from the DUT during the test |
 | `WAN_IPV6_TARGET` | WAN-side IPv6 address answering ICMPv6 echo (`<wan_ipv6_target>`) | Simulator address, populated by user |
 | `SIMULATOR_SSH`, `LAN_CLIENT_SSH`, `WLAN_CLIENT_SSH` | SSH credentials (user@host and key/password) to reach the Simulator, LAN client and WLAN client | Populated by user; credentials injected from secret storage |
 | `DIB_CONF` | Dibbler server configuration path on the Simulator | Populated by user |
@@ -59,16 +62,16 @@ For DUT prefix checks, each `dmcli` alternative below reads the WAN Manager virt
 
 | Test subsection | Count |
 |---|---:|
-| Automatable tests | 25 |
+| Automatable tests | 27 |
 | Advanced/Manual intervention tests | 10 |
 
 ## Test Subsections
 
 <details>
-<summary><strong><span style="font-size: 1.25em;">Automatable tests (25)</span></strong></summary>
+<summary><strong><span style="font-size: 1.25em;">Automatable tests (27)</span></strong></summary>
 
 <details style="margin-left: 1.25em;">
-<summary><strong><span style="font-size: 1.15em;">Set 1 - Standard Test Cases (TC-01–TC-15)</span></strong></summary>
+<summary><strong><span style="font-size: 1.15em;">Set 1 - Standard Test Cases (TC-01–TC-14)</span></strong></summary>
 
 <details style="margin-left: 1.5em;">
 <summary><b>DHCPV6-TC-01: Baseline PD Acquisition on EthWAN with IA_PD</b></summary>
@@ -1349,76 +1352,6 @@ ip -6 addr show dev <lan_client_interface> scope global | grep -c temporary
 </details>
 
 <details style="margin-left: 1.5em;">
-<summary><b>DHCPV6-TC-13: End-to-End IPv6 Reachability from Wired and WiFi Clients to a WAN-Side Target</b></summary>
-
-
-##### Test Case ID: DHCPV6-TC-13
-##### Test Case : End-to-End IPv6 Reachability from Wired and WiFi Clients to a WAN-Side Target
-
-###### Objective
-
-Prove connectivity beyond link-local: both the wired and WiFi clients reach a WAN-side IPv6 target using their SLAAC global addresses and the DUT as default router.
-
-###### Preconditions
-
-1. Both clients have a global IPv6 address and a default route via the DUT.
-2. `WAN_IPV6_TARGET` is a WAN-side address known to answer ICMPv6 echo requests; DUT IPv6 forwarding and a WAN route are in place.
-3. SSH/SCP access to the clients for capture collection.
-
-###### Test Steps
-
-**Step 1: Start ICMPv6 captures on each originating host**
-```bash
-# WAN-side host (Simulator)
-sudo tcpdump -i <simulator_wan_interface> -s0 -w /tmp/tc13_wan_icmp6.pcap 'icmp6' & echo $! > /tmp/tc13_wan_icmp6.pid
-# Wired client
-sudo tcpdump -i <lan_client_interface> -s0 -w /tmp/tc13_lan_icmp6.pcap 'icmp6' & echo $! > /tmp/tc13_lan_icmp6.pid
-# WiFi client
-sudo tcpdump -i <wifi_client_interface> -s0 -w /tmp/tc13_wifi_icmp6.pcap 'icmp6' & echo $! > /tmp/tc13_wifi_icmp6.pid
-```
-
-**Step 2: Check the route and ping from the wired client**
-```bash
-ip -6 route get ${WAN_IPV6_TARGET}        # expect "via fe80:"
-ping -6 -c 5 -I <lan_client_interface> ${WAN_IPV6_TARGET} | tee /tmp/tc13_ping_wired.log
-```
-
-**Step 3: Check the route and ping from the WiFi client**
-```bash
-ip -6 route get ${WAN_IPV6_TARGET}        # expect "via fe80:"
-ping -6 -c 5 -I <wifi_client_interface> ${WAN_IPV6_TARGET} | tee /tmp/tc13_ping_wifi.log
-```
-
-**Step 4: Stop captures and collect evidence**
-```bash
-kill $(cat /tmp/tc13_wan_icmp6.pid)    # on the Simulator / WAN-side host
-kill $(cat /tmp/tc13_lan_icmp6.pid)    # on the wired client
-kill $(cat /tmp/tc13_wifi_icmp6.pid)   # on the WiFi client
-scp ${LAN_CLIENT_SSH}:/tmp/tc13_lan_icmp6.pcap  ${LAN_CLIENT_SSH}:/tmp/tc13_ping_wired.log ${PCAP_DIR}/
-scp ${WLAN_CLIENT_SSH}:/tmp/tc13_wifi_icmp6.pcap ${WLAN_CLIENT_SSH}:/tmp/tc13_ping_wifi.log ${PCAP_DIR}/
-```
-
-**Step 5: Verify replies**
-```bash
-grep -E ' 0% packet loss' -q ${PCAP_DIR}/tc13_ping_wired.log && echo WIRED_OK
-grep -E ' 0% packet loss' -q ${PCAP_DIR}/tc13_ping_wifi.log  && echo WIFI_OK
-tshark -r ${PCAP_DIR}/tc13_wan_icmp6.pcap -Y 'icmpv6.type==128 || icmpv6.type==129'
-```
-
-###### Expected Results
-
-1. Both `ip -6 route get` outputs go via the DUT link-local (`via fe80:`).
-2. Both pings report 0% packet loss; report each client independently (a pass on one does not cover the other).
-3. The WAN-side capture shows echo requests and replies for both clients.
-
-###### Post Condition
-
-1. All captures are stopped and the pcaps are non-empty and collected.
-
-
-</details>
-
-<details style="margin-left: 1.5em;">
 <summary><b>DHCPV6-TC-13: DUT DHCPv6 Client Process Status</b></summary>
 
 
@@ -1520,81 +1453,118 @@ Record the PID from the server-specific `dibbler-server status` line and verify 
 </details>
 
 
-<details style="margin-left: 1.5em;">
-<summary><b>DHCPV6-TC-15: End-to-End IPv6 Reachability from Wired and WiFi Clients to a WAN-Side Target</b></summary>
-
-
-##### Test Case ID: DHCPV6-TC-15
-##### Test Case : End-to-End IPv6 Reachability from Wired and WiFi Clients to a WAN-Side Target
-
-###### Objective
-
-Prove connectivity beyond link-local: both the wired and WiFi clients reach a WAN-side IPv6 target using their SLAAC global addresses and the DUT as default router.
-
-###### Preconditions
-
-1. Both clients have a global IPv6 address and a default route via the DUT.
-2. `WAN_IPV6_TARGET` is a WAN-side address known to answer ICMPv6 echo requests; DUT IPv6 forwarding and a WAN route are in place.
-3. SSH/SCP access to the clients for capture collection.
-
-###### Test Steps
-
-**Step 1: Start ICMPv6 captures on each originating host**
-```bash
-# WAN-side host (Simulator)
-sudo tcpdump -i <simulator_wan_interface> -s0 -w /tmp/tc13_wan_icmp6.pcap 'icmp6' & echo $! > /tmp/tc13_wan_icmp6.pid
-# Wired client
-sudo tcpdump -i <lan_client_interface> -s0 -w /tmp/tc13_lan_icmp6.pcap 'icmp6' & echo $! > /tmp/tc13_lan_icmp6.pid
-# WiFi client
-sudo tcpdump -i <wifi_client_interface> -s0 -w /tmp/tc13_wifi_icmp6.pcap 'icmp6' & echo $! > /tmp/tc13_wifi_icmp6.pid
-```
-
-**Step 2: Check the route and ping from the wired client**
-```bash
-ip -6 route get ${WAN_IPV6_TARGET}        # expect "via fe80:"
-ping -6 -c 5 -I <lan_client_interface> ${WAN_IPV6_TARGET} | tee /tmp/tc13_ping_wired.log
-```
-
-**Step 3: Check the route and ping from the WiFi client**
-```bash
-ip -6 route get ${WAN_IPV6_TARGET}        # expect "via fe80:"
-ping -6 -c 5 -I <wifi_client_interface> ${WAN_IPV6_TARGET} | tee /tmp/tc13_ping_wifi.log
-```
-
-**Step 4: Stop captures and collect evidence**
-```bash
-kill $(cat /tmp/tc13_wan_icmp6.pid)    # on the Simulator / WAN-side host
-kill $(cat /tmp/tc13_lan_icmp6.pid)    # on the wired client
-kill $(cat /tmp/tc13_wifi_icmp6.pid)   # on the WiFi client
-scp ${LAN_CLIENT_SSH}:/tmp/tc13_lan_icmp6.pcap  ${LAN_CLIENT_SSH}:/tmp/tc13_ping_wired.log ${PCAP_DIR}/
-scp ${WLAN_CLIENT_SSH}:/tmp/tc13_wifi_icmp6.pcap ${WLAN_CLIENT_SSH}:/tmp/tc13_ping_wifi.log ${PCAP_DIR}/
-```
-
-**Step 5: Verify replies**
-```bash
-grep -E ' 0% packet loss' -q ${PCAP_DIR}/tc13_ping_wired.log && echo WIRED_OK
-grep -E ' 0% packet loss' -q ${PCAP_DIR}/tc13_ping_wifi.log  && echo WIFI_OK
-tshark -r ${PCAP_DIR}/tc13_wan_icmp6.pcap -Y 'icmpv6.type==128 || icmpv6.type==129'
-```
-
-###### Expected Results
-
-1. Both `ip -6 route get` outputs go via the DUT link-local (`via fe80:`).
-2. Both pings report 0% packet loss; report each client independently (a pass on one does not cover the other).
-3. The WAN-side capture shows echo requests and replies for both clients.
-
-###### Post Condition
-
-1. All captures are stopped and the pcaps are non-empty and collected.
-
-
-</details>
-
-
 </details>
 
 <details style="margin-left: 1.25em;">
-<summary><strong><span style="font-size: 1.15em;">Set 2 - Intermediate Test Cases (TC-16–TC-25)</span></strong></summary>
+<summary><strong><span style="font-size: 1.15em;">Set 2 - Intermediate Test Cases (TC-15–TC-27)</span></strong></summary>
+
+<details style="margin-left: 1.5em;">
+<summary><b>DHCPV6-TC-15: WAN-Side IPv6 Reachability from Wired and Wi-Fi Clients</b></summary>
+
+
+##### Test Case ID: DHCPV6-TC-15
+##### Test Case : WAN-Side IPv6 Reachability from Wired and Wi-Fi Clients
+
+###### Objective
+
+Verify that wired and Wi-Fi LAN clients independently reach a responding
+WAN-side IPv6 target through the DUT, with packet-capture evidence of the
+ICMPv6 exchange on the WAN side. Client SLAAC address, default-route and
+
+###### Preconditions
+
+1. Both clients are connected to the DUT, have a global IPv6 address, and
+   have a default route through the DUT.
+2. The DUT has IPv6 forwarding and a WAN route.
+3. `2001:4860:4860::8888` is reachable and responds to ICMPv6 from this
+   testbed. If that target is unavailable, substitute another known,
+   responding WAN-side IPv6 address.
+4. `tcpdump`, `ping`, and `ip` are available on the clients and simulator.
+
+###### Test Steps
+
+**Step 1: Start a WAN-side capture on the simulator**
+- On **Simulator**:
+```bash
+export WAN_IF=<simulator_wan_interface>
+sudo tcpdump -ni "$WAN_IF" -U -s0 -w /tmp/tc15_wan_icmp6.pcap 'icmp6' \
+  >/tmp/tc15_wan_capture.log 2>&1 &
+sleep 1
+pgrep -n -x tcpdump > /tmp/tc15_wan_icmp6.pid
+```
+
+**Step 2: Run the wired-client check**
+- On **LAN Client**:
+```bash
+export CLIENT_IF=<lan_client_interface>
+export WAN_IPV6_TARGET=2001:4860:4860::8888
+ip -6 route get "$WAN_IPV6_TARGET"
+sudo tcpdump -ni "$CLIENT_IF" -U -s0 -w /tmp/tc15_wired_icmp6.pcap 'icmp6' \
+  >/tmp/tc15_wired_capture.log 2>&1 &
+sleep 1
+pgrep -n -x tcpdump > /tmp/tc15_wired_icmp6.pid
+ping -6 -c 5 -I "$CLIENT_IF" "$WAN_IPV6_TARGET" | tee /tmp/tc15_ping_wired.log
+```
+
+**Step 3: Run the Wi-Fi-client check**
+- On **WiFi Client**:
+```bash
+export CLIENT_IF=<wifi_client_interface>
+export WAN_IPV6_TARGET=2001:4860:4860::8888
+ip -6 route get "$WAN_IPV6_TARGET"
+sudo tcpdump -ni "$CLIENT_IF" -U -s0 -w /tmp/tc15_wifi_icmp6.pcap 'icmp6' \
+  >/tmp/tc15_wifi_capture.log 2>&1 &
+sleep 1
+pgrep -n -x tcpdump > /tmp/tc15_wifi_icmp6.pid
+ping -6 -c 5 -I "$CLIENT_IF" "$WAN_IPV6_TARGET" | tee /tmp/tc15_ping_wifi.log
+```
+
+**Step 4: Stop each capture on the host where it was started**
+- On **LAN Client**:
+```bash
+sudo kill -INT "$(cat /tmp/tc15_wired_icmp6.pid)"
+```
+- On **WiFi Client**:
+```bash
+sudo kill -INT "$(cat /tmp/tc15_wifi_icmp6.pid)"
+```
+- On **Simulator**:
+```bash
+sudo kill -INT "$(cat /tmp/tc15_wan_icmp6.pid)"
+```
+- Expected output: All three captures stop.
+
+**Step 5: Check results**
+- On **LAN Client**:
+```bash
+grep -q '0% packet loss' /tmp/tc15_ping_wired.log
+echo "wired_ping_exit=$?"
+```
+- On **WiFi Client**:
+```bash
+grep -q '0% packet loss' /tmp/tc15_ping_wifi.log
+echo "wifi_ping_exit=$?"
+```
+- On **Simulator**:
+```bash
+tcpdump -nn -r /tmp/tc15_wan_icmp6.pcap 'icmp6 and (ip6[40] == 128 or ip6[40] == 129)'
+```
+- Expected output: Both exit codes are `0`; the WAN-side capture shows Echo Requests and Replies for each client.
+
+###### Expected Results
+
+1. Both route lookups use the DUT's link-local address as the next hop.
+2. Each client independently reports 0% packet loss.
+3. The WAN-side capture is non-empty and contains Echo Requests and Replies
+   for each client.
+4. A pass by one client does not count as a pass for the other.
+
+###### Post Condition
+
+1. Confirm all three captures have stopped and retain their pcaps and ping logs with the test results.
+
+
+</details>
 
 <details style="margin-left: 1.5em;">
 <summary><b>DHCPV6-TC-16: LAN Router Advertisement After Wired Client Link-Up</b></summary>
@@ -1605,1029 +1575,1459 @@ tshark -r ${PCAP_DIR}/tc13_wan_icmp6.pcap -Y 'icmpv6.type==128 || icmpv6.type==1
 
 ###### Objective
 
-Validate that the DUT sends a valid Router Advertisement (RA) containing the SLAAC-delegated prefix to a wired LAN client within T_RA_FIRST seconds after the client interface link comes up, enabling the client to generate a SLAAC address within the delegated prefix.
+Check that a wired client receives a valid RA from the DUT within ten seconds
+of bringing its LAN link up, and that the PIO advertises the expected
+autonomous `/64` within the delegated `/60`.
 
 ###### Preconditions
 
-1. DHCPV6-TC-01 (Baseline PD Acquisition) has been completed successfully
-2. Reference prefix file exists: `/tmp/tc01_pd_ref.txt` from DHCPV6-TC-01
-3. DUT LAN interface (`<dut_lan_interface>`) is operational
-4. Wired LAN client is connected to DUT LAN
-5. LAN client interface has IPv6 enabled with accept_ra >= 1
-6. tcpdump available on both DUT and LAN client
-7. T_RA_FIRST timing parameter defined (default: 10 seconds)
+1. The baseline PD has been acquired and the DUT holds a delegated prefix;
+   the reference prefix is read from the DUT in steps 1 and 2.
+2. The DUT LAN bridge is `<dut_lan_interface>`; the wired client is connected to it.
+3. `tcpdump` and Python 3 are available on the wired client; `dmcli` and
+   `sysevent` are available on the DUT.
 
 ###### Test Steps
 
-**Step 1: Prepare LAN Client Interface**
+**Step 1: Read the delegated prefix and the advertised LAN prefix**
+- Replace the WAN Manager instance numbers only if the active WAN interface differs.
+- On **DUT**:
+```bash
+dmcli eRT getv Device.X_RDK_WanManager.Interface.1.VirtualInterface.1.IP.IPv6Prefix | awk '/value:/ {print $NF}'
+sysevent get ipv6_prefix
+```
+- Expected output: The first line is the delegated `/60` (reference test bed `2601:9c0:d00:1170::/60`); the second is the LAN `/64` inside it.
+- Alternative check (DM) - On **DUT**:
+```bash
+dmcli eRT getv Device.IP.Interface.1.IPv6Prefix.1.Prefix Device.RouterAdvertisement.InterfaceSetting.1.Prefixes
+```
+- Expected output: `IPv6Prefix.1.Prefix` is the delegated `/60`; `InterfaceSetting.1.Prefixes` is the LAN `/64` inside it.
+
+**Step 2: Save the delegated prefix as the reference**
+- Use the `/60` printed by the DUT in step 1 for `<delegated_prefix>`.
+- On **LAN Client**:
+```bash
+echo "<delegated_prefix>" > /tmp/tc16_pd_ref.txt
+cat /tmp/tc16_pd_ref.txt
+```
+
+**Step 3: Prepare RA acceptance and capture before toggling the link**
+- Save the existing sysctl value so it can be restored.
 - On **LAN Client**:
 ```bash
 export LAN_IF=<lan_client_interface>
 export T_RA_FIRST=10
-sudo sysctl -w net.ipv6.conf.<lan_client_interface>.accept_ra=2
+sysctl -n "net.ipv6.conf.${LAN_IF}.accept_ra" > /tmp/tc16_accept_ra.before
+sudo sysctl -w "net.ipv6.conf.${LAN_IF}.accept_ra=2"
+sudo tcpdump -i "$LAN_IF" -U -s0 -w /tmp/tc16_lan_rs_ra.pcap \
+  'icmp6 and (ip6[40] == 133 or ip6[40] == 134)' \
+  >/tmp/tc16_lan_capture.log 2>&1 &
+sleep 2
+pgrep -n -x tcpdump > /tmp/tc16_lan_rs_ra.pid
 ```
 
-**Step 2: Start DUT LAN Capture**
+**Step 4: Capture LAN Router Solicitations and Advertisements**
 - On **DUT**:
 ```bash
-tcpdump -i <dut_lan_interface> -U -s0 -w /tmp/tc16_dut_lan_rs_ra.pcap 'icmp6 and (ip6[40] == 133 or ip6[40] == 134)' & echo $! > /tmp/tc16_dut_lan_rs_ra.pid
+tcpdump -i <dut_lan_interface> -U -s0 -w /tmp/tc16_dut_lan_rs_ra.pcap \
+  'icmp6 and (ip6[40] == 133 or ip6[40] == 134)' &
+echo $! > /tmp/tc16_dut_lan_rs_ra.pid
 ```
 
-**Step 3: Bring LAN Client Link Down**
+**Step 5: Generate a fresh link-up event and record its timestamp immediately before enabling the link**
 - On **LAN Client**:
 ```bash
-sudo ip link set dev <lan_client_interface> down
+sudo ip link set dev "$LAN_IF" down
 sleep 3
-```
-
-**Step 4: Record Link-Up Timestamp**
-- On **LAN Client**:
-```bash
 date +%s.%N > /tmp/tc16_t0.txt
+sudo ip link set dev "$LAN_IF" up
+sleep 12
+sudo kill -INT "$(cat /tmp/tc16_lan_rs_ra.pid)"
 ```
 
-**Step 5: Bring LAN Client Link Up & Start Capture**
-- On **LAN Client**:
-```bash
-sudo ip link set dev <lan_client_interface> up
-sudo tcpdump -i <lan_client_interface> -U -s0 -w /tmp/tc16_lan_rs_ra.pcap 'icmp6 and (ip6[40] == 133 or ip6[40] == 134)' & echo $! > /tmp/tc16_lan_rs_ra.pid
-```
-
-**Step 6: Wait for RA Within Timing Bound**
-- On **LAN Client**:
-```bash
-timeout $T_RA_FIRST sh -c 'until tcpdump -nn -r /tmp/tc16_lan_rs_ra.pcap "icmp6 and ip6[40] == 134" 2>/dev/null | grep -q "router advertisement"; do sleep 1; done'; echo "exit=$?"
-```
-- Expected output: `exit=0` (RA received within T_RA_FIRST)
-
-**Step 7: Stop Captures After Delay**
-- On **LAN Client**:
-```bash
-sleep 5
-sudo kill $(cat /tmp/tc16_lan_rs_ra.pid)
-```
-
-**Step 8: Stop DUT Capture**
+**Step 6: Stop the DUT capture and verify the client capture**
 - On **DUT**:
 ```bash
-kill $(cat /tmp/tc16_dut_lan_rs_ra.pid)
+kill -INT "$(cat /tmp/tc16_dut_lan_rs_ra.pid)"
 ```
-
-**Step 9: Verify RA Validity & Timing**
 - On **LAN Client**:
 ```bash
 export PCAP=/tmp/tc16_lan_rs_ra.pcap
-tcpdump -nn -r "$PCAP" 'icmp6 and ip6[40]==134' 2>/dev/null | head -n 1 | awk '{print "RA_SRC=" $3}'
-tcpdump -nn -vv -r "$PCAP" 'icmp6 and ip6[40]==134' 2>/dev/null | grep -o 'router lifetime [0-9]*s' | head -n 1
+tcpdump -nn -r "$PCAP" 'icmp6 and ip6[40]==134' 2>/dev/null | head -n 1
+tcpdump -nn -vv -r "$PCAP" 'icmp6 and ip6[40]==134' 2>/dev/null |
+  grep 'prefix info option' | head -n 1
 ```
-- Expected output: RA_SRC starts with fe80, router lifetime > 0
+- Expected output: Require at least one RA. The first RA source must be link-local, its router lifetime must be positive, and its PIO must contain the expected `/64` with the autonomous flag set.
+- Alternative check (DM) - On **DUT** (confirms the advertised RA settings; it does not replace the capture):
+```bash
+dmcli eRT getv Device.RouterAdvertisement.InterfaceSetting.1.Status Device.RouterAdvertisement.InterfaceSetting.1.AdvDefaultLifetime Device.RouterAdvertisement.InterfaceSetting.1.MaxRtrAdvInterval Device.RouterAdvertisement.InterfaceSetting.1.Prefixes Device.IP.Interface.1.IPv6Prefix.1.Autonomous
+```
+- Expected output: `Status` is `Enabled`; `AdvDefaultLifetime` is positive (reference test bed `180`); `MaxRtrAdvInterval` is not greater than `T_RA_FIRST`; `Prefixes` is the LAN `/64` inside the delegated `/60`; `Autonomous` is `true`.
 
-**Step 10: Verify RA Prefix is Delegated Prefix**
+**Step 7: Compare the first RA timestamp to link-up and the baseline prefix**
 - On **LAN Client**:
 ```bash
-tcpdump -nn -vv -r "$PCAP" 'icmp6 and ip6[40]==134' 2>/dev/null | grep -A1 'prefix info option' | grep -o '[0-9a-fA-F:]*::/[0-9]*' | head -n 1
+T0=$(cat /tmp/tc16_t0.txt)
+FIRST_RA=$(tcpdump -nn -tt -r "$PCAP" 'icmp6 and ip6[40]==134' 2>/dev/null |
+  awk -v t0="$T0" '$1 >= t0 {print $1; exit}')
+python3 -c 'import sys; d=float(sys.argv[1])-float(sys.argv[2]); print("first_ra_delay_sec=" + str(d)); raise SystemExit(0 if 0 <= d <= float(sys.argv[3]) else 1)' \
+  "$FIRST_RA" "$T0" "$T_RA_FIRST"
+PFX=$(tcpdump -nn -vv -r "$PCAP" 'icmp6 and ip6[40]==134' 2>/dev/null |
+  grep -m 1 'prefix info option' |
+  sed -n 's/.*: \([0-9a-fA-F:]*\/[0-9][0-9]*\), Flags.*/\1/p')
+python3 -c 'import ipaddress,sys; ref=ipaddress.IPv6Network(open("/tmp/tc16_pd_ref.txt").read().split()[0],strict=False); p=ipaddress.IPv6Network(sys.argv[1],strict=False); ok=p.prefixlen==64 and p.subnet_of(ref); print("prefix_within_delegated=" + str(ok)); raise SystemExit(0 if ok else 1)' "$PFX"
 ```
-- Expected output: Prefix matching DHCPV6-TC-01 delegated prefix (e.g., `2601:9c0:d00:1170::/64`)
 
-**Step 11: Packet Analysis and Verification**
-**Validation Commands:**
+**Step 8: Restore the wired client setting**
+- On **LAN Client**:
 ```bash
-# Verify first RA source and lifetime
-export PCAP=/tmp/tc16_lan_rs_ra.pcap
-tcpdump -nn -r "$PCAP" 'icmp6 and ip6[40]==134' 2>/dev/null | head -n 1
-
-# Verify prefix in RA
-tcpdump -nn -vv -r "$PCAP" 'icmp6 and ip6[40]==134' 2>/dev/null | grep 'prefix info'
+sudo sysctl -w "net.ipv6.conf.${LAN_IF}.accept_ra=$(cat /tmp/tc16_accept_ra.before)"
 ```
-
-**PCAP Analysis Points:**
-- First RA from DUT link-local address within T_RA_FIRST
-- Prefix option contains /64 subnet of delegated /60
-- Autonomous flag (auto) set on prefix option
-- Router lifetime positive (reference test bed: 180 seconds)
-- Link-local source matches DUT `<dut_lan_interface>` link-local address
-
-
-**Offline Packet Analysis Methods:**
-
-**Option 1: Manual tcpdump/tshark Commands**
-```bash
-export PCAP=/tmp/tc16_lan_rs_ra.pcap
-T_RA_FIRST=10
-
-# Verify RS/RA sequence
-tcpdump -nn -tttt -r "$PCAP" 'icmp6 and (ip6[40]==133 or ip6[40]==134)' 2>/dev/null
-# Expected: At least one RA from DUT link-local
-
-# Extract first RA details
-tcpdump -nn -r "$PCAP" 'icmp6 and ip6[40]==134' 2>/dev/null | head -n 1
-
-# Check router lifetime
-tcpdump -nn -vv -r "$PCAP" 'icmp6 and ip6[40]==134' 2>/dev/null | grep -o 'router lifetime [0-9]*s' | head -n 1
-# Expected: > 0
-
-# Verify prefix is autonomous and in correct range
-tcpdump -nn -vv -r "$PCAP" 'icmp6 and ip6[40]==134' 2>/dev/null | grep -A1 'prefix info'
-# Expected: Contains "auto", /64 within delegated /60
-
-# Compare with DHCPV6-TC-01 reference (copy to LAN Client first)
-PFX=$(tcpdump -nn -vv -r "$PCAP" 'icmp6 and ip6[40]==134' 2>/dev/null | grep -o '[0-9a-fA-F:]*::/[0-9]*' | head -n 1)
-python3 -c 'import ipaddress; ref=ipaddress.IPv6Network(open("/tmp/tc01_pd_ref.txt").read().split()[0],strict=False); p=ipaddress.IPv6Network("'$PFX'",strict=False); print("Prefix within delegated:" if p.subnet_of(ref) else "ERROR")'
-```
-
+- Expected output: `accept_ra` is set back to its original value.
 
 ###### Expected Results
 
-1. **RA Received:** RA present in capture before timeout expires (exit code 0)
-2. **RA Source Valid:** Source address is link-local (fe80::...)
-3. **Router Lifetime Positive:** Router lifetime > 0 seconds (e.g., 180s)
-4. **Prefix Correct:** Advertised prefix is /64 within delegated /60 prefix
-5. **Prefix Flags Correct:** Prefix has autonomous (auto) flag set
-6. **Timing Within Bound:** RA arrival time within T_RA_FIRST seconds of link-up
+1. A non-empty client capture contains a DUT RA received no later than
+   `T_RA_FIRST` seconds after link-up.
+2. The RA source is link-local, router lifetime is positive, and its PIO
+   advertises an autonomous `/64` within the delegated `/60`.
+3. Both captures stop cleanly; the client interface is up and its original
+   `accept_ra` value is restored.
 
 ###### Post Condition
 
-1. Packet captures are stopped on the DUT and the LAN client.
-2. The LAN client link is up and `accept_ra` is back at its original value.
+1. Both captures are stopped and the wired client `accept_ra` setting is restored.
 
 
 </details>
 
 <details style="margin-left: 1.5em;">
-<summary><b>DHCPV6-TC-17: DHCPv6 PD Lease Renewal with LAN Connectivity Resilience</b></summary>
+<summary><b>DHCPV6-TC-17: DHCPv6 Renew and Rebind Timer Behavior</b></summary>
 
 
 ##### Test Case ID: DHCPV6-TC-17
-##### Test Case : DHCPv6 PD Lease Renewal with LAN Connectivity Resilience
+##### Test Case : DHCPv6 Renew and Rebind Timer Behavior
 
 ###### Objective
 
-Validate that the DUT renews the DHCPv6 delegated prefix before lease expiration (using configurable T1/T2 timers) while continuing to send Router Advertisements on LAN interfaces and maintaining IPv6 connectivity to both wired and WiFi clients. The renewal must not cause service disruption beyond brief transient gaps.
+With short T1/T2 timers and the server unavailable after lease acquisition,
+observe the DUT's Renew and Rebind traffic and confirm the delegated prefix
+remains installed before valid-lifetime expiry and returns to a normal lease
+after server recovery.
 
 ###### Preconditions
 
-1. DHCPV6-TC-01 (Baseline PD Acquisition) has been completed successfully
-2. DHCPV6-TC-03 (Wired LAN Client SLAAC) has been completed successfully
-3. DMS/dmcli access available on DUT to trigger DHCPv6 renew
-4. DHCPv6 server (Simulator) is configured and operational
-5. Dibbler server configuration allows T1/T2 adjustment (or use default lifespan)
-6. tcpdump available on Simulator, DUT, LAN Client, and WiFi Client
-7. ping available on LAN Client and WiFi Client for reachability testing
-8. tshark available on analysis machine
-9. Python 3 available on LAN/WiFi clients for log analysis
+1. Baseline PD is active and the expected delegated prefix is known.
+2. Dibbler server is active; the simulator configuration is backed up from
+   the known-good baseline and will be restored after the run.
+3. The DUT has `tcpdump`, `dmcli`, `sysevent`, and `ip`.
 
 ###### Test Steps
 
-**Step 1: Configure DHCPv6 Server for Rapid Renewal**
+**Step 1: Back up the known-good configuration, set short timers, and verify the service**
 - On **Simulator**:
 ```bash
-export RENEW_WINDOW_WAIT_SEC=300
-export PING_MAX_CONSEC_FAILS=3
-
-# Backup and modify Dibbler server config
-DIB_CONF=$(ls /etc/dibbler/server.conf /var/lib/dibbler/server.conf 2>/dev/null | head -n 1)
-echo "DIB_CONF=$DIB_CONF"
-
-sudo systemctl is-active dibbler-server
-# Expected: active
-
+export DIB_CONF=$(ls /etc/dibbler/server.conf /var/lib/dibbler/server.conf 2>/dev/null | head -n 1)
+if [ -z "$DIB_CONF" ]; then echo "DIB_CONF not found" >&2; exit 1; fi
 sudo cp "$DIB_CONF" "$DIB_CONF.tc17.bak"
-
-# Remove existing timer entries
 sudo sed -i -E '/^[[:space:]]*(t1|T1|t2|T2|prefered-lifetime|preferred-lifetime|valid-lifetime)[[:space:]]/d' "$DIB_CONF"
-
-# Add short timers to iface section: t1=60s, t2=96s, preferred=120s, valid=240s
 sudo sed -i -E '/^[[:space:]]*iface[[:space:]].*\{/a\ t1 60\n t2 96\n prefered-lifetime 120\n valid-lifetime 240' "$DIB_CONF"
-
-# Verify config
-sudo grep -n -i -B1 -A5 'iface' "$DIB_CONF"
-# Expected: Shows t1, t2, prefered-lifetime, valid-lifetime entries under iface block
-
-# Restart server
 sudo systemctl restart dibbler-server
-sleep 2
 sudo systemctl is-active dibbler-server
-# Expected: active
 ```
+- Expected output: Confirm the service is `active` and the configured values are T1=60, T2=96, preferred lifetime=120, and valid lifetime=240 seconds.
 
-**Step 2: Start WAN-Side DHCPv6 Capture**
-- On **Simulator**:
-```bash
-sudo rm -f /tmp/tc17_wan_renew.pcap /tmp/tc17_wan_renew.pid
-sudo tcpdump -i <simulator_wan_interface> -U -s0 -w /tmp/tc17_wan_renew.pcap 'udp port 546 or udp port 547' & echo $! > /tmp/tc17_wan_renew.pid
-sleep 2
-```
-
-**Step 3: Start DUT WAN DHCPv6 Capture**
+**Step 2: Start a WAN DHCPv6 capture and acquire a lease with those timers**
 - On **DUT**:
 ```bash
-rm -f /tmp/tc17_dut_wan_dhcpv6.pcap /tmp/tc17_dut_wan_dhcpv6.pid
-tcpdump -i $(sysevent get current_wan_ifname) -U -s0 -w /tmp/tc17_dut_wan_dhcpv6.pcap 'udp port 546 or udp port 547' & echo $! > /tmp/tc17_dut_wan_dhcpv6.pid
+tcpdump -i "$(sysevent get current_wan_ifname)" -U -s0 \
+  -w /tmp/tc17_dut.pcap 'udp port 546 or udp port 547' &
+echo $! > /tmp/tc17_dut.pid
+dmcli eRT setv Device.DHCPv6.Client.1.Enable bool false
+sleep 3
+dmcli eRT setv Device.DHCPv6.Client.1.Enable bool true
+sleep 15
 ```
-
-**Step 4: Start LAN Client RA Capture and Reachability Probe**
-- On **LAN Client**:
+- Expected output: Verify the initial Reply in the capture contains the expected IA_PD and T1/T2 values before proceeding.
+- Alternative check (DM) - On **DUT**:
 ```bash
-export LAN_IF=<lan_client_interface>
-export WAN_IPV6_TARGET=<wan_ipv6_target>
-
-sudo rm -f /tmp/tc17_lan_ra_wired.pcap /tmp/tc17_lan_ra_wired.pid /tmp/tc17_ping_wired.log /tmp/tc17_ping_wired.pid
-
-sudo tcpdump -i <lan_client_interface> -U -s0 -w /tmp/tc17_lan_ra_wired.pcap 'icmp6 and ip6[40]==134' & echo $! > /tmp/tc17_lan_ra_wired.pid
-sleep 2
-
-# Start continuous ping; capture output to log
-ping -6 -i 1 $WAN_IPV6_TARGET | tee /tmp/tc17_ping_wired.log & echo $! > /tmp/tc17_ping_wired.pid
+dmcli eRT getv Device.DHCPv6.Client.1.Status Device.IP.Interface.1.IPv6Prefix.1.Prefix Device.IP.Interface.1.IPv6Prefix.1.X_CISCO_COM_PreferredLifetime Device.IP.Interface.1.IPv6Prefix.1.X_CISCO_COM_ValidLifetime
 ```
+- Expected output: Client `Status` is `Enabled`; `Prefix` is the baseline delegated prefix; the lifetimes match the values granted by the Simulator (preferred `120`, valid `240`). The Reply in the capture remains the source of truth for T1/T2.
 
-**Step 5: Start WiFi Client RA Capture and Reachability Probe**
-- On **WiFi Client**:
-```bash
-export WIFI_IF=<wifi_client_interface>
-export WAN_IPV6_TARGET=<wan_ipv6_target>
-
-sudo rm -f /tmp/tc17_lan_ra_wifi.pcap /tmp/tc17_lan_ra_wifi.pid /tmp/tc17_ping_wifi.log /tmp/tc17_ping_wifi.pid
-
-sudo tcpdump -i <wifi_client_interface> -U -s0 -w /tmp/tc17_lan_ra_wifi.pcap 'icmp6 and ip6[40]==134' & echo $! > /tmp/tc17_lan_ra_wifi.pid
-sleep 2
-
-# Start continuous ping; capture output to log
-ping -6 -i 1 $WAN_IPV6_TARGET | tee /tmp/tc17_ping_wifi.log & echo $! > /tmp/tc17_ping_wifi.pid
-```
-
-**Step 6: Wait for Renewal Window**
-- On **Simulator** (or any machine with timing):
-```bash
-sleep $RENEW_WINDOW_WAIT_SEC
-# Wait for T1 (60s) to trigger Renew, plus margin
-```
-
-**Step 7: Stop All Probes and Captures**
-- On **LAN Client**:
-```bash
-kill $(cat /tmp/tc17_ping_wired.pid)
-sudo kill $(cat /tmp/tc17_lan_ra_wired.pid)
-```
-
-- On **WiFi Client**:
-```bash
-kill $(cat /tmp/tc17_ping_wifi.pid)
-sudo kill $(cat /tmp/tc17_lan_ra_wifi.pid)
-```
-
+**Step 3: Stop the DHCPv6 server and verify it is inactive**
 - On **Simulator**:
 ```bash
-sudo kill $(cat /tmp/tc17_wan_renew.pid)
+sudo systemctl stop dibbler-server
+sudo systemctl is-active dibbler-server
 ```
+- Expected output: Do not continue if the service is still active.
 
+**Step 4: Wait through T1 and T2, then inspect lease state and stop the capture**
 - On **DUT**:
 ```bash
-kill $(cat /tmp/tc17_dut_wan_dhcpv6.pid)
+sleep 130
+sysevent get ipv6_prefix
+ip -6 addr show dev <dut_lan_interface> scope global
+ip -6 route show dev <dut_lan_interface>
+dmcli eRT getv Device.X_RDK_WanManager.Interface.1.VirtualInterface.1.IP.IPv6Prefix
+kill -INT "$(cat /tmp/tc17_dut.pid)"
+tcpdump -nn -tt -vv -r /tmp/tc17_dut.pcap 'udp port 546 or udp port 547' 2>/dev/null |
+  grep -E 'dhcp6 (renew|rebind|reply)'
 ```
+- Expected output: Decode the pcap on a host with Wireshark/tshark and check Renew/Reply/Rebind by IA_PD (IAID 1 for the recorded testbed); do not infer a failed Renew from message type alone.
+- Alternative check (DM) for the lease state - On **DUT**:
+```bash
+dmcli eRT getv Device.IP.Interface.1.IPv6Prefix.1.Prefix Device.IP.Interface.1.IPv6Prefix.1.PrefixStatus Device.RouterAdvertisement.InterfaceSetting.1.Prefixes
+```
+- Expected output: `Prefix` is still the baseline delegated prefix and `Prefixes` still holds its LAN `/64` (the prefix is not withdrawn before valid-lifetime expiry).
 
-**Step 8: Restore the Dibbler configuration (Simulator)**
+**Step 5: Restore the simulator and confirm the DUT reacquires the baseline prefix**
+- On **Simulator**:
 ```bash
 sudo cp "$DIB_CONF.tc17.bak" "$DIB_CONF"
 sudo systemctl restart dibbler-server
 sudo systemctl is-active dibbler-server
 ```
-- Expected: `active`; the original timers are back.
-
-**Step 9: Packet Analysis and Verification**
-**On Analysis Machine (after collecting pcap and log files):**
-
-Verify Renew/Rebind message in capture:
-```bash
-export PCAP=/tmp/tc17_wan_renew.pcap
-tshark -r "$PCAP" -Y 'dhcpv6.msgtype==5 || dhcpv6.msgtype==6' -c 1 >/dev/null; echo "renew_found=$?"
-# Expected: renew_found=0
-```
-
-Verify Reply message received:
-```bash
-tshark -r "$PCAP" -Y 'dhcpv6.msgtype==7' -c 1 >/dev/null; echo "reply_found=$?"
-# Expected: reply_found=0
-```
-
-Extract initial delegated prefix from first Reply:
-```bash
-tshark -r "$PCAP" -Y 'dhcpv6.msgtype==7' -T fields -e dhcpv6.option -c 1 2>/dev/null | grep -o '2[0-9a-fA-F:]*::/[0-9]*' | head -n 1 > /tmp/tc17_pd_old.txt
-cat /tmp/tc17_pd_old.txt
-# Expected: 2601:9c0:d00:1170::/60 or similar
-```
-
-Verify wired client ping resilience:
-```bash
-export PING_MAX_CONSEC_FAILS=3
-python3 -c "max_fail=int('${PING_MAX_CONSEC_FAILS}');c=0;m=0
-for l in open('/tmp/tc17_ping_wired.log',errors='ignore'):
-    if any(x in l for x in ['Destination unreachable','100% packet loss','timeout','no answer','Request timeout']):
-        c+=1;m=max(m,c)
-    elif 'bytes from' in l:
-        c=0
-print('MAX_CONSECUTIVE_LOSSES=' + str(m))
-raise SystemExit(0 if m<=max_fail else 1)"; echo "ping_wired_exit=$?"
-# Expected: ping_wired_exit=0 (losses within tolerance)
-```
-
-Verify WiFi client ping resilience:
-```bash
-python3 -c "max_fail=int('${PING_MAX_CONSEC_FAILS}');c=0;m=0
-for l in open('/tmp/tc17_ping_wifi.log',errors='ignore'):
-    if any(x in l for x in ['Destination unreachable','100% packet loss','timeout','no answer','Request timeout']):
-        c+=1;m=max(m,c)
-    elif 'bytes from' in l:
-        c=0
-print('MAX_CONSECUTIVE_LOSSES=' + str(m))
-raise SystemExit(0 if m<=max_fail else 1)"; echo "ping_wifi_exit=$?"
-# Expected: ping_wifi_exit=0 (losses within tolerance)
-```
-
-Verify LAN RAs present during renewal:
-```bash
-tshark -r /tmp/tc17_lan_ra_wired.pcap -Y 'icmpv6.type==134' -c 1 >/dev/null; echo "lan_ra_exit=$?"
-# Expected: lan_ra_exit=0
-```
-
-Verify WiFi RAs present during renewal:
-```bash
-tshark -r /tmp/tc17_lan_ra_wifi.pcap -Y 'icmpv6.type==134' -c 1 >/dev/null; echo "wifi_ra_exit=$?"
-# Expected: wifi_ra_exit=0
-```
-
-
-**Offline Packet Analysis Methods:**
-
-**Option 1: Manual tcpdump/tshark Commands**
-```bash
-export PCAP=/tmp/tc17_wan_renew.pcap
-
-# Verify DHCPv6 message sequence
-tcpdump -nn -tttt -r "$PCAP" 2>/dev/null | grep -E 'dhcpv6|DHCP'
-# Expected: Shows Request/Renew/Rebind, Reply sequence
-
-# Count Renew and Reply messages
-tshark -r "$PCAP" -Y 'dhcpv6.msgtype==5' 2>/dev/null | wc -l
-# Expected: At least 1 Renew message
-
-# Extract prefix from last Reply
-tshark -r "$PCAP" -Y 'dhcpv6.msgtype==7' -T fields -e dhcpv6.option 2>/dev/null | grep -o '2[0-9a-fA-F:]*::/[0-9]*' | tail -n 1
-# Expected: Same prefix as first Reply
-```
-
-
-###### Expected Results
-
-1. **DHCPv6 Renew Triggered:** T1 (60s) expires and DUT sends Renew/Rebind message
-2. **DHCPv6 Reply Received:** Simulator responds with Reply containing IA_PD
-3. **Prefix Unchanged:** Delegated prefix remains same as initial allocation
-4. **Renew Window Captured:** Packet capture shows Renew (msgtype=5) or Rebind (msgtype=6)
-5. **LAN RAs Continuous:** RA capture on LAN shows uninterrupted RA stream
-6. **WiFi RAs Continuous:** RA capture on WiFi shows uninterrupted RA stream
-7. **Wired Ping Resilient:** Ping loss from wired client ≤ 3 consecutive failures (bounded transient)
-8. **WiFi Ping Resilient:** Ping loss from WiFi client ≤ 3 consecutive failures (bounded transient)
-9. **DHCPv6 Client Operational:** DUT DHCPv6 client status remains non-error after renewal
-10. **Lifespan Updated:** New lease lifetimes reflect server configuration (T1=60, preferred=120, valid=240)
-
-###### Post Condition
-
-1. Packet captures and ping probes are stopped on all hosts.
-2. The Dibbler configuration is restored from `$DIB_CONF.tc17.bak` and `dibbler-server` is `active` (see Step 8).
-3. The DUT holds the baseline delegated prefix `2601:9c0:d00:1170::/60`.
-
-
-</details>
-
-<details style="margin-left: 1.5em;">
-<summary><b>DHCPV6-TC-18: DHCPv6-Provided DNS Configuration</b></summary>
-
-
-##### Test Case ID: DHCPV6-TC-18
-##### Test Case : DHCPv6-Provided DNS Configuration
-
-###### Objective
-
-Verify that the DUT processes the DNS server option supplied in the DHCPv6 Reply and uses it in its resolver configuration.
-
-###### Preconditions
-
-1. DUT is running an RDK-B image and is fully booted; `Device.DHCPv6.Client.1` is enabled.
-2. IPv6 Simulator runs the Dibbler DHCPv6 server (`dibbler-server` active) with IA_NA pool `2001:db8:1111::/64` and `pd-pool 2601:9c0:d00:1170::/60`; `sudo` access is available on the Simulator.
-3. `tcpdump` is available on the Simulator and LAN client; `dmcli` is available on the DUT.
-4. The Dibbler server config has an `option dns-server` entry (`2001:4860:4860::8888`, `2000::ff`, `2000::fe`).
-
-###### Test Steps
-
-**Step 1: Confirm DNS option and restart server (Simulator)**
-```bash
-sudo grep -n 'option dns-server' /etc/dibbler/server.conf
-sudo systemctl restart dibbler-server
-sudo systemctl is-active dibbler-server
-```
-- Expected: the DNS option is listed; `active`.
-
-**Step 2: Start WAN capture (Simulator)**
-```bash
-sudo tcpdump -U -ni "<simulator_wan_interface>" -s 0 -w wan-dns-option.pcap 'ip6 and (udp port 546 or udp port 547)' >wan-dns-option.pcap.log 2>&1 &
-echo $! >wan-dns-option.pcap.pid
-```
-
-**Step 3: Restart the DHCPv6 client (DUT)**
+- On **DUT**:
 ```bash
 dmcli eRT setv Device.DHCPv6.Client.1.Enable bool false
 sleep 3
 dmcli eRT setv Device.DHCPv6.Client.1.Enable bool true
+sleep 15
+sysevent get ipv6_prefix
+dmcli eRT getv Device.X_RDK_WanManager.Interface.1.VirtualInterface.1.IP.IPv6Prefix
 ```
-
-**Step 4: Inspect DUT DNS state (DUT)**
+- Expected output: The DUT reacquires the baseline prefix.
+- Alternative check (DM) - On **DUT**:
 ```bash
-dmcli eRT getv Device.DHCPv6.Client.1.DNSServers
-dmcli eRT getv Device.DHCPv6.Client.1.
-cat /etc/resolv.conf
+dmcli eRT getv Device.DHCPv6.Client.1.Status Device.IP.Interface.1.IPv6Prefix.1.Prefix Device.RouterAdvertisement.InterfaceSetting.1.Prefixes
 ```
-- Expected: the configured DNS servers appear in `/etc/resolv.conf` (the data-model query may be unsupported on this build).
-
-**Step 5: Stop capture and inspect the Reply (Simulator)**
-```bash
-CAPTURE_PID=$(cat wan-dns-option.pcap.pid)
-sudo kill -INT "$CAPTURE_PID"
-while sudo kill -0 "$CAPTURE_PID" 2>/dev/null; do sleep 1; done
-tcpdump -nn -vv -r wan-dns-option.pcap 'ip6 and (udp port 546 or udp port 547)'
-```
-- Expected: the Reply carries `(DNS-server 2001:4860:4860::8888 2000::ff 2000::fe)`.
-
-**Step 6: Check LAN client resolver (LAN client, optional)**
-```bash
-resolvectl status "<lan_client_interface>"
-ifconfig "<lan_client_interface>"
-```
+- Expected output: Client `Status` is `Enabled`; `Prefix` and the LAN `Prefixes` match the baseline values.
 
 ###### Expected Results
 
-1. The DHCPv6 Reply contains all three configured DNS servers.
-2. The DUT `/etc/resolv.conf` lists the DHCPv6-provided DNS servers.
-3. The LAN client resolver state is recorded for reference.
+1. The initial IA_PD Reply confirms the short timers.
+2. With the server confirmed inactive, Renew traffic is observed at about
+   T1 and Rebind traffic at/after T2 for the tested IA_PD. A successful Reply
+   that refreshes that IA_PD invalidates the outage portion.
+3. Before valid-lifetime expiry, the baseline LAN prefix remains installed.
+4. After the server is restored, the DUT reacquires the baseline prefix.
+5. The original Dibbler configuration is restored and the service is active.
 
 ###### Post Condition
 
-1. The capture is stopped.
-2. The DUT keeps its DHCPv6 lease and DNS configuration.
+1. The Simulator Dibbler configuration is restored from the backup and the service is active.
+2. The DUT DHCPv6 client is enabled and holds the baseline prefix.
 
 
 </details>
 
 <details style="margin-left: 1.5em;">
-<summary><b>DHCPV6-TC-19: LAN RA Prefix and Lifetime Consistency Across DHCPv6 Restart</b></summary>
+<summary><b>DHCPV6-TC-18: Stateless DHCPv6 Information-Request: DNS option in DUT Reply</b></summary>
+
+
+##### Test Case ID: DHCPV6-TC-18
+##### Test Case : Stateless DHCPv6 Information-Request: DNS option in DUT Reply
+
+###### Objective
+
+Using the DUT's existing LAN configuration (no server mode change), verify that
+a LAN client's Information-Request is answered with a Reply carrying the
+configured DNS option 23 and no IA_NA assignment. Switching the server to
+Stateless mode and the retention of the client's SLAAC address are covered by
+DHCPV6-TC-24.
+
+###### Preconditions
+
+1. The DUT has the baseline LAN service active and the LAN client is
+   connected.
+2. The client has `dhclient` and `tshark`.
+3. The capture is made on the client LAN interface.
+
+###### Test Steps
+
+**Step 1: Capture DHCPv6 and send an Information-Request**
+- On **LAN Client**:
+```bash
+export LAN_IF=<lan_client_interface>
+sudo tcpdump -i "$LAN_IF" -U -s0 -w /tmp/tc18.pcap \
+  'udp port 546 or udp port 547' >/tmp/tc18_capture.log 2>&1 &
+sleep 1
+pgrep -n -x tcpdump > /tmp/tc18.pid
+sudo dhclient -6 -S -v "$LAN_IF"
+```
+
+**Step 2: Stop the capture and decode the exchange**
+- On **LAN Client**:
+```bash
+sudo kill -INT "$(cat /tmp/tc18.pid)"
+tshark -r /tmp/tc18.pcap \
+  -Y 'dhcpv6.msgtype==11 || dhcpv6.msgtype==7' \
+  -T fields -e frame.time_relative -e dhcpv6.msgtype \
+  -e ipv6.src -e dhcpv6.option.type
+```
+- Expected output: The client Information-Request is message type 11. The corresponding DUT Reply is message type 7, sourced from the DUT link-local address, and includes DNS option 23 without IA_NA option 3.
+- Alternative check (DM) of the DUT server configuration - On **DUT**:
+```bash
+dmcli eRT getv Device.DHCPv6.Server.Enable Device.DHCPv6.Server.Pool.1.Enable Device.DHCPv6.Server.Pool.1.Option.1.Enable Device.DHCPv6.Server.Pool.1.Option.1.Tag Device.RouterAdvertisement.InterfaceSetting.1.AdvOtherConfigFlag
+```
+- Expected output: Server and pool are `true`; `Option.1` is enabled with `Tag` `23` (DNS servers); `AdvOtherConfigFlag` is `true`. The packet-level Reply remains the source of truth.
+
+**Step 3: Confirm no IA_NA lease was added**
+- On **LAN Client**:
+```bash
+ip -6 addr show dev "$LAN_IF" scope global
+```
+- Expected output: This request did not add an IA_NA lease; do not mistake a pre-existing `/128` address for an assignment in this exchange.
+
+###### Expected Results
+
+1. A non-empty capture contains the client's Information-Request and a
+   matching Reply from the DUT link-local address.
+2. The Reply contains DNS option 23 and no IA_NA option 3.
+3. The test does not require the resolver file to change; the packet-level
+   Reply is the source of truth for the offered DNS option.
+4. The capture is stopped. `dhclient -6 -r` is not a required cleanup step:
+   this information-only request does not acquire an IA_NA address.
+
+###### Post Condition
+
+1. The capture is stopped and retained.
+
+
+</details>
+
+<details style="margin-left: 1.5em;">
+<summary><b>DHCPV6-TC-19: LAN SLAAC address, default route and local reachability (wired and Wi-Fi)</b></summary>
 
 
 ##### Test Case ID: DHCPV6-TC-19
+##### Test Case : LAN SLAAC address, default route and local reachability (wired and Wi-Fi)
+
+###### Objective
+
+Wired and Wi-Fi clients receive a SLAAC address inside the DUT-advertised LAN /64 and a default route via the DUT, and can reach the DUT and simulator.
+
+###### Preconditions
+
+1. The DUT has a usable delegated LAN /64; wired and Wi-Fi clients are connected with IPv6 enabled.
+2. The simulator is routable from the LAN.
+3. Placeholders (`<...>`) are replaced with the test-bed values listed under Test Bed Configuration Variables; use a separate terminal for foreground captures and retain the action shell.
+
+###### Test Steps
+
+**Step 1: Set host variables and verify prerequisites**
+- On **DUT**:
+```sh
+DUT_LAN_IF=<dut_lan_interface>
+sysevent get ipv6_prefix
+ip -6 -o addr show dev "$DUT_LAN_IF" scope global
+```
+- On **LAN Client** and **WiFi Client** (copy the current DUT LAN global address from the DUT output into `<dut_lan_global_ipv6_address>`):
+```bash
+WIRED_IF=<lan_client_interface>
+WIFI_IF=<wifi_client_interface>
+SIM_V6=<simulator_ipv6_address>
+DUT_LAN_V6=<dut_lan_global_ipv6_address>
+for tool in ip ping; do command -v "$tool" >/dev/null || { echo "Missing tool: $tool"; exit 1; }; done
+```
+- Expected output: DUT LAN global address is available to set `DUT_LAN_V6`; the per-interface address and route checks are performed in the test steps.
+- Alternative check (DM) for the advertised LAN prefix, used as the reference in Steps 2 and 4 - On **DUT**:
+```sh
+dmcli eRT getv Device.RouterAdvertisement.InterfaceSetting.1.Prefixes Device.IP.Interface.1.IPv6Prefix.1.Prefix
+```
+- Expected output: `Prefixes` is the LAN `/64` advertised to the clients and lies inside the delegated `/60` in `IPv6Prefix.1.Prefix`.
+
+**Step 2: Verify wired SLAAC address and default route**
+
+- On **LAN Client**:
+```bash
+ip -6 -o addr show dev "$WIRED_IF" scope global
+ip -6 route show default dev "$WIRED_IF"
+```
+
+- Expected output: A global `/64` address is in the DUT-advertised LAN prefix; default route is via the DUT
+
+**Step 3: Verify wired reachability**
+
+- On **LAN Client**:
+```bash
+ping -6 -c 5 -I "$WIRED_IF" "$DUT_LAN_V6"
+ping -6 -c 5 -I "$WIRED_IF" "$SIM_V6"
+```
+
+- Expected output: DUT and simulator reachable with 0% packet loss
+
+**Step 4: Verify Wi-Fi SLAAC address and default route**
+
+- On **WiFi Client**:
+```bash
+ip -6 -o addr show dev "$WIFI_IF" scope global
+ip -6 route show default dev "$WIFI_IF"
+```
+
+- Expected output: A global `/64` address is in the DUT-advertised LAN prefix; default route is via the DUT
+
+**Step 5: Verify Wi-Fi reachability**
+
+- On **WiFi Client**:
+```bash
+ping -6 -c 5 -I "$WIFI_IF" "$DUT_LAN_V6"
+ping -6 -c 5 -I "$WIFI_IF" "$SIM_V6"
+```
+
+- Expected output: DUT and simulator reachable with 0% packet loss
+
+###### Expected Results
+
+1. Both wired and Wi-Fi clients have a SLAAC address in the LAN /64 and a default route via the DUT.
+2. Both clients reach the DUT and simulator.
+
+###### Post Condition
+
+1. No configuration is changed; retain the wired and Wi-Fi address, route and ping results.
+
+
+</details>
+
+<details style="margin-left: 1.5em;">
+<summary><b>DHCPV6-TC-20: DUT LAN DHCPv6 server: stateful IA_NA lease</b></summary>
+
+
+##### Test Case ID: DHCPV6-TC-20
+##### Test Case : DUT LAN DHCPv6 server: stateful IA_NA lease
+
+###### Objective
+
+The DUT LAN DHCPv6 server, already configured in stateful mode, completes a stateful IA_NA acquisition for the wired client and offers an address from the LAN prefix with valid lifetimes. The RA M flag, lease lifetimes and lease release are verified here; switching the server into stateful mode is covered by DHCPV6-TC-25.
+
+###### Preconditions
+
+1. An enabled stateful DHCPv6 LAN pool with IANA enabled serves the wired client; the LAN RA has M=1.
+2. Use a dedicated client interface without a competing DHCPv6 manager and unused test PID/lease filenames.
+3. Placeholders (`<...>`) are replaced with the test-bed values listed under Test Bed Configuration Variables; captures run in the background (PID file and log under `/tmp`) so one terminal stays usable.
+
+###### Test Steps
+
+**Step 1: Set host variables and verify prerequisites**
+- On **DUT**:
+```sh
+DUT_LAN_IF=<dut_lan_interface>
+ip -6 -o addr show dev "$DUT_LAN_IF" scope global
+command -v dmcli >/dev/null || { echo "Missing tool: dmcli"; exit 1; }
+```
+- On **LAN Client** (list the interfaces to identify `<lan_client_interface>` and `<wifi_client_interface>`):
+```bash
+ip -br link
+```
+- On **LAN Client** (set the variables and check the tools):
+```bash
+WIRED_IF=<lan_client_interface>
+WIFI_IF=<wifi_client_interface>
+for tool in ip dhclient rdisc6 tshark tcpdump; do command -v "$tool" >/dev/null || { echo "Missing tool: $tool"; exit 1; }; done
+```
+- Expected output: Required client tools are present; Step 2 confirms the LAN DHCPv6 server and pool are enabled.
+
+**Step 2: Server and LAN pool enabled**
+
+- On **DUT**:
+```sh
+dmcli eRT getv Device.DHCPv6.Server.Enable
+dmcli eRT getv Device.DHCPv6.Server.Pool.1.Enable
+dmcli eRT getv Device.DHCPv6.Server.Pool.1.Status
+```
+
+- Expected output: TR-181 server and pool are enabled/active. The wire exchange in step 8 is the functional server check
+- Alternative check (DM) of the stateful configuration - On **DUT**:
+```sh
+dmcli eRT getv Device.DHCPv6.Server.X_CISCO_COM_Type Device.DHCPv6.Server.Pool.1.IANAEnable Device.DHCPv6.Server.Pool.1.Interface Device.DHCPv6.Server.Pool.1.IANAPrefixes
+```
+- Expected output: `X_CISCO_COM_Type` is `Stateful`; `IANAEnable` is `true`; `Interface` references the LAN IP interface; `IANAPrefixes` references the delegated prefix object.
+
+**Step 3: RA advertises managed config**
+
+- On **LAN Client**:
+```bash
+sudo rdisc6 -1 -n "$WIRED_IF"
+```
+
+- Expected output: RA received; output reports managed configuration (M flag set)
+- Alternative check (DM) - On **DUT**:
+```sh
+dmcli eRT getv Device.RouterAdvertisement.InterfaceSetting.1.AdvManagedFlag
+```
+- Expected output: `AdvManagedFlag` is `true`.
+
+**Step 4: Start packet capture**
+
+- Start the capture as a background process so the same terminal stays available.
+- On **LAN Client**:
+```bash
+sudo -v
+sudo rm -f /tmp/tc20.pcap /tmp/tc20.log /tmp/tc20.cap.pid
+sudo tcpdump -U -nn -i "$WIRED_IF" -w /tmp/tc20.pcap 'udp port 546 or udp port 547' >/tmp/tc20.log 2>&1 </dev/null &
+CAPTURE_PID=$!
+echo "$CAPTURE_PID" | sudo tee /tmp/tc20.cap.pid >/dev/null
+sleep 2
+sudo kill -0 "$CAPTURE_PID"
+```
+
+- Expected output: `tcpdump` is running in the background before requesting the lease; it keeps running through release
+
+**Step 5: Request a stateful lease**
+
+- Release any existing lease, then request a new stateful lease.
+- On **LAN Client**:
+```bash
+sudo dhclient -6 -r -v "$WIRED_IF"
+sudo dhclient -6 -v -pf /tmp/tc20-dhclient.pid -lf /tmp/tc20-dhclient.leases "$WIRED_IF"
+```
+
+- Expected output: Client completes acquisition and receives a global IA_NA address
+
+**Step 6: Verify assigned address**
+
+- On **LAN Client**:
+```bash
+ip -6 -o addr show dev "$WIRED_IF" scope global
+```
+
+- Expected output: DHCPv6 IA_NA address is a `/128` within the current LAN `/64`; distinguish it from a SLAAC `/64`
+- Alternative check (DM), while the lease is held - On **DUT**:
+```sh
+dmcli eRT getv Device.DHCPv6.Server.Pool.1.ClientNumberOfEntries Device.RouterAdvertisement.InterfaceSetting.1.Prefixes
+```
+- Expected output: `ClientNumberOfEntries` is at least `1` for the stateful client; the `/128` address lies inside `Prefixes`. The client address and the wire exchange remain the source of truth.
+
+**Step 7: Release lease and stop capture**
+
+- Release the lease and verify address removal, then stop the background capture
+- On **LAN Client**:
+```bash
+sudo dhclient -6 -r -v -pf /tmp/tc20-dhclient.pid "$WIRED_IF"
+ip -6 -o addr show dev "$WIRED_IF" scope global
+CAPTURE_PID=$(sudo cat /tmp/tc20.cap.pid)
+sudo kill -INT "$CAPTURE_PID"
+for n in 1 2 3 4 5; do sudo kill -0 "$CAPTURE_PID" 2>/dev/null || break; sleep 1; done
+if sudo kill -0 "$CAPTURE_PID" 2>/dev/null; then echo "ERROR: tcpdump did not stop"; exit 1; fi
+sudo test -s /tmp/tc20.pcap
+sudo chmod 644 /tmp/tc20.pcap
+sudo cat /tmp/tc20.log
+sudo rm -f /tmp/tc20.cap.pid
+```
+
+- Expected output: Client removes the IA_NA address after release; tcpdump exits, reports captured packets, and the pcap is non-empty
+
+**Step 8: Validate acquisition and release on wire**
+
+- On **LAN Client**:
+```bash
+tshark -r /tmp/tc20.pcap -Y dhcpv6 -T fields -e dhcpv6.msgtype -e dhcpv6.xid
+tshark -r /tmp/tc20.pcap -Y 'dhcpv6.msgtype==7' -V
+tshark -r /tmp/tc20.pcap -Y 'dhcpv6.msgtype==8' -V
+```
+
+- Expected output: Matching Solicit/Advertise/Request/Reply exchange; Reply contains IA_NA, valid lifetimes and Success status; Release is observed
+
+###### Expected Results
+
+1. The DUT completes this client's stateful acquisition and offers an IA_NA address in the LAN prefix with positive, valid lifetimes.
+2. The client installs the IA_NA /128 and removes it on release; the capture proves acquisition and Release.
+
+###### Post Condition
+
+1. The test IA_NA lease is released and the acquisition/release capture is stopped and retained.
+
+
+</details>
+
+<details style="margin-left: 1.5em;">
+<summary><b>DHCPV6-TC-21: Wi-Fi client RA/RS timing and SLAAC</b></summary>
+
+
+##### Test Case ID: DHCPV6-TC-21
+##### Test Case : Wi-Fi client RA/RS timing and SLAAC
+
+###### Objective
+
+A Wi-Fi client gets an RA after association and a quick answer to an RS. Complements TC-16 (wired only).
+
+###### Preconditions
+
+1. The Wi-Fi client is associated with the DUT and NetworkManager manages the test interface.
+2. Reconnect is approved; run commands locally or use another control interface so disconnecting Wi-Fi does not terminate validation.
+3. Placeholders (`<...>`) are replaced with the test-bed values listed under Test Bed Configuration Variables; captures run in the background (PID file and log under `/tmp`) so one terminal stays usable.
+
+###### Test Steps
+
+**Step 1: Set host variables and verify prerequisites**
+- On **DUT**:
+```sh
+DUT_LAN_IF=<dut_lan_interface>
+sysevent get ipv6_prefix
+ip -6 -o addr show dev "$DUT_LAN_IF" scope global
+```
+- On **WiFi Client**:
+```bash
+WIFI_IF=<wifi_client_interface>
+T_RA_FIRST=10
+iw dev "$WIFI_IF" link
+for tool in ip tcpdump nmcli iw rdisc6; do command -v "$tool" >/dev/null || { echo "Missing tool: $tool"; exit 1; }; done
+```
+- Expected output: `iw` reports Wi-Fi connected to the DUT; the current LAN prefix and required tools are available.
+
+**Step 2: Start capture on Wi-Fi**
+
+- Start the capture in the background
+- On **WiFi Client**: /tmp/tc21.log /tmp/tc21.cap.pid
+```bash
+sudo -v
+sudo rm -f /tmp/tc21.pcap /tmp/tc21.log /tmp/tc21.cap.pid
+sudo tcpdump -U -nn -tt -i "$WIFI_IF" -w /tmp/tc21.pcap 'icmp6 and (ip6[40]==133 or ip6[40]==134)' >/tmp/tc21.log 2>&1 </dev/null &
+CAPTURE_PID=$!
+echo "$CAPTURE_PID" | sudo tee /tmp/tc21.cap.pid >/dev/null
+sleep 2
+sudo kill -0 "$CAPTURE_PID"
+```
+
+- Expected output: `tcpdump` is running in the background before reconnect; it is stopped in step 4
+
+**Step 3: Disconnect and reconnect**
+
+- On **WiFi Client**:
+```bash
+nmcli device disconnect "$WIFI_IF"; sleep 3; T0=$(date +%s.%N); echo "reconnect_start=$T0"; nmcli device connect "$WIFI_IF"; iw dev "$WIFI_IF" link
+```
+
+- Expected output: Save `reconnect_start`; `iw` reports connected
+
+**Step 4: Wait for RA processing and stop capture**
+
+- Wait for RA processing, then stop the background capture
+- On **WiFi Client**:
+```bash
+sleep 15
+CAPTURE_PID=$(sudo cat /tmp/tc21.cap.pid)
+sudo kill -INT "$CAPTURE_PID"
+for n in 1 2 3 4 5; do sudo kill -0 "$CAPTURE_PID" 2>/dev/null || break; sleep 1; done
+if sudo kill -0 "$CAPTURE_PID" 2>/dev/null; then echo "ERROR: tcpdump did not stop"; exit 1; fi
+sudo chmod 644 /tmp/tc21.pcap
+sudo cat /tmp/tc21.log
+sudo rm -f /tmp/tc21.cap.pid
+```
+
+- Expected output: tcpdump exits cleanly; capture contains the reconnect interval
+
+**Step 5: Check first RA timing**
+
+- On **WiFi Client**:
+```bash
+tcpdump -nn -tt -r /tmp/tc21.pcap 'icmp6 and ip6[40]==134' 2>/dev/null | awk -v t="$T0" '$1 >= t {print; exit}'
+```
+
+- Expected output: Require a non-empty RA line after `reconnect_start` and a delta from 0 to `T_RA_FIRST` seconds (default 10 s); timestamps are epoch seconds (`-tt`).
+- On **WiFi Client**:
+```bash
+tcpdump -tt
+```
+
+**Step 6: SLAAC address in delegated prefix**
+
+- On **WiFi Client**:
+```bash
+ip -6 -o addr show dev "$WIFI_IF" scope global
+```
+
+- Expected output: `/64` address is within the current advertised LAN `/64`
+- Alternative check (DM) for the advertised LAN prefix - On **DUT**:
+```sh
+dmcli eRT getv Device.RouterAdvertisement.InterfaceSetting.1.Prefixes
+```
+- Expected output: `Prefixes` is the LAN `/64` that contains the client SLAAC address.
+
+**Step 7: Default route**
+
+- On **WiFi Client**:
+```bash
+ip -6 route show default dev "$WIFI_IF"
+```
+
+- Expected output: Via the DUT link-local address
+
+**Step 8: Solicited RA delay**
+
+- On **WiFi Client**:
+```bash
+time rdisc6 -1 -n "$WIFI_IF"
+```
+
+- Expected output: RA received; record elapsed time and verify advertised prefix and positive router lifetime
+- Alternative check (DM) of the configured RA values - On **DUT**:
+```sh
+dmcli eRT getv Device.RouterAdvertisement.InterfaceSetting.1.Status Device.RouterAdvertisement.InterfaceSetting.1.AdvDefaultLifetime Device.RouterAdvertisement.InterfaceSetting.1.MaxRtrAdvInterval Device.RouterAdvertisement.InterfaceSetting.1.Prefixes
+```
+- Expected output: `Status` is `Enabled`; `AdvDefaultLifetime` is positive (reference test bed `180`) and matches the router lifetime in the RA; `MaxRtrAdvInterval` is not greater than `T_RA_FIRST`; `Prefixes` matches the advertised prefix.
+
+###### Expected Results
+
+1. The first post-reconnect RA meets the configured time bound; the client installs the expected SLAAC address and default route.
+2. Solicited RA is received with a usable prefix and positive router lifetime; elapsed time is recorded.
+
+###### Post Condition
+
+1. Wi-Fi is reconnected to the DUT and captures are stopped; retain reconnect and RA timing evidence.
+
+
+</details>
+
+<details style="margin-left: 1.5em;">
+<summary><b>DHCPV6-TC-22: IPv4 and IPv6 connectivity during a DHCPv6 Renew attempt</b></summary>
+
+
+##### Test Case ID: DHCPV6-TC-22
+##### Test Case : IPv4 and IPv6 connectivity during a DHCPv6 Renew attempt
+
+###### Objective
+
+Verify that the wired client's IPv4 and IPv6 connectivity both keep working while the DHCPv6 server is stopped and the DUT attempts a DHCPv6 Renew.
+
+###### Preconditions
+
+1. The wired client has a working IPv4 gateway path and an active IPv6 lease; the simulator DHCPv6 service is initially active.
+2. A brief simulator outage is approved and DUT management remains reachable independently of IPv6.
+3. Placeholders (`<...>`) are replaced with the test-bed values listed under Test Bed Configuration Variables; captures run in the background (PID file and log under `/tmp`) so one terminal stays usable.
+
+###### Test Steps
+
+**Step 1: Set host variables and verify prerequisites**
+- On **Simulator**:
+```bash
+SIM_IF=<simulator_wan_interface>
+SIM_V6=<simulator_ipv6_address>
+systemctl is-active dibbler-server
+for tool in tcpdump tshark; do command -v "$tool" >/dev/null || { echo "Missing tool: $tool"; exit 1; }; done
+```
+- On **LAN Client**:
+```bash
+WIRED_IF=<lan_client_interface>
+SIM_V6=<simulator_ipv6_address>
+DUT_V4_GW=<dut_lan_ipv4_address>
+for tool in ip ping; do command -v "$tool" >/dev/null || { echo "Missing tool: $tool"; exit 1; }; done
+```
+- Expected output: DHCPv6 server is active; step 2 verifies the wired client IPv4 address and gateway reachability.
+
+**Step 2: IPv4 baseline**
+
+- On **LAN Client**:
+```bash
+ip -4 -o addr show dev "$WIRED_IF"
+ping -4 -c 5 -I "$WIRED_IF" "$DUT_V4_GW"
+```
+
+- Expected output: IPv4 address present and 0% loss to the DUT
+
+**Step 3: Continuous IPv4 ping**
+
+- On **LAN Client**:
+```bash
+ping -4 -i 0.5 -w 150 -I "$WIRED_IF" "$DUT_V4_GW" > /tmp/tc22_v4.log 2>&1 & V4_PID=$!; echo "V4_PID=$V4_PID"
+```
+
+- Expected output: Process runs; keep this terminal open so `V4_PID` remains available for the wait step
+
+**Step 4: Continuous IPv6 ping**
+
+- Run in the same terminal as Step 3 so that `V4_PID` and `V6_PID` remain available.
+- On **LAN Client**:
+```bash
+ping -6 -i 0.5 -w 150 -I "$WIRED_IF" "$SIM_V6" > /tmp/tc22_v6.log 2>&1 & V6_PID=$!; echo "V6_PID=$V6_PID"
+```
+
+- Expected output: Process runs concurrently with IPv4 measurement; keep both PID variables in this shell
+
+**Step 5: Capture DHCPv6 and remove the server**
+
+- Start the capture in the background, then stop the server
+- On **Simulator** (the capture runs in the background; the same terminal is used for the next commands):
+```bash
+sudo -v
+sudo rm -f /tmp/tc22_dhcpv6.pcap /tmp/tc22_dhcpv6.log /tmp/tc22_dhcpv6.cap.pid
+sudo tcpdump -U -nn -i "$SIM_IF" -w /tmp/tc22_dhcpv6.pcap 'udp port 546 or udp port 547' >/tmp/tc22_dhcpv6.log 2>&1 </dev/null &
+CAPTURE_PID=$!
+echo "$CAPTURE_PID" | sudo tee /tmp/tc22_dhcpv6.cap.pid >/dev/null
+sleep 2
+sudo kill -0 "$CAPTURE_PID"
+sudo systemctl stop dibbler-server
+sudo systemctl is-active dibbler-server
+```
+
+- Expected output: Capture is running before the server is stopped; service reports inactive
+
+**Step 6: Trigger a DHCPv6 transaction while server is stopped**
+
+- On **DUT**:
+```sh
+dmcli eRT setv Device.DHCPv6.Client.1.Renew bool true
+```
+
+- Expected output: Record the message actually sent; an active lease may cause Renew, not Solicit
+- Alternative check (DM) of the DUT client state after the Renew - On **DUT**:
+```sh
+dmcli eRT getv Device.DHCPv6.Client.1.Status Device.IP.Interface.1.IPv6Prefix.1.Prefix
+```
+- Expected output: Record `Status` and the delegated `Prefix`; an existing lease may remain installed while the server is stopped.
+
+**Step 7: Wait and restore the server**
+
+- Wait, restore the server, then stop the background capture
+- On **Simulator**:
+```bash
+sleep 60; sudo systemctl start dibbler-server
+sudo systemctl is-active dibbler-server
+CAPTURE_PID=$(sudo cat /tmp/tc22_dhcpv6.cap.pid)
+sudo kill -INT "$CAPTURE_PID"
+for n in 1 2 3 4 5; do sudo kill -0 "$CAPTURE_PID" 2>/dev/null || break; sleep 1; done
+if sudo kill -0 "$CAPTURE_PID" 2>/dev/null; then echo "ERROR: tcpdump did not stop"; exit 1; fi
+sudo chmod 644 /tmp/tc22_dhcpv6.pcap
+sudo cat /tmp/tc22_dhcpv6.log
+sudo rm -f /tmp/tc22_dhcpv6.cap.pid
+```
+
+- Expected output: Server running, tcpdump exited and the pcap is closed
+
+**Step 8: Results**
+
+- Collect the ping results on the LAN client, then decode the DHCPv6 capture on the simulator.
+- On **LAN Client**:
+```bash
+wait "$V4_PID"; wait "$V6_PID"
+grep -E 'packet loss|transmitted' /tmp/tc22_v4.log
+grep -E 'packet loss|transmitted' /tmp/tc22_v6.log
+```
+- On **Simulator**:
+```bash
+tshark -r /tmp/tc22_dhcpv6.pcap -o udp.check_checksum:FALSE -Y dhcpv6 -T fields -e frame.time -e dhcpv6.msgtype -e dhcpv6.xid
+```
+
+- Expected output: IPv4 and IPv6 pings show no loss. Capture shows the DHCPv6 message actually sent and whether it was answered
+
+###### Expected Results
+
+1. IPv4 and IPv6 pings both show no loss during the server outage.
+2. The capture shows the DHCPv6 message sent; the simulator service is restored and both ping processes finish.
+
+###### Post Condition
+
+1. Simulator DHCPv6 service is active, both ping processes have finished, and the capture and logs are retained.
+
+
+</details>
+
+<details style="margin-left: 1.5em;">
+<summary><b>DHCPV6-TC-23: Server lifecycle: DHCPv6 server disabled results in no DHCPv6 responses on LAN</b></summary>
+
+
+##### Test Case ID: DHCPV6-TC-23
+##### Test Case : Server lifecycle: DHCPv6 server disabled results in no DHCPv6 responses on LAN
+
+###### Objective
+
+Verify that the DUT does not send DHCPv6 server responses when the LAN DHCPv6 Server is disabled.
+
+###### Preconditions
+
+1. DUT is fully booted, LAN DHCPv6 service is available, and `dmcli` is accessible.
+2. Wired LAN Client is connected to the DUT; `<lan_client_interface>` is populated.
+3. `tcpdump` and `dhclient` are available on the LAN Client; `tshark` is available on the Packet Analyzer.
+4. `${LAN_CLIENT_SSH}` and `${PCAP_DIR}` are set by the test harness.
+
+###### Test Steps
+
+**Step 1: Save and Disable DHCPv6 Server**
+- On **DUT**:
+```bash
+dmcli eRT getv Device.DHCPv6.Server.Enable | tee /tmp/tc23_enable_before.txt
+dmcli eRT setv Device.DHCPv6.Server.Enable bool false
+sleep 3
+dmcli eRT getv Device.DHCPv6.Server.Enable
+```
+- Expected output: The original boolean is recorded; set reports `Execution succeed.` and readback is `FALSE`. Allow up to 30 seconds if the service has not applied the change after three seconds.
+
+**Step 2: Start LAN DHCPv6 Capture**
+- On **LAN Client** (main action terminal; capture runs in the background):
+```bash
+export LAN_IF=<lan_client_interface>
+sudo -v
+sudo rm -f /tmp/tc23_server_disabled.pcap /tmp/tc23_server_disabled.log /tmp/tc23_server_disabled.pid
+sudo tcpdump -U -ni "$LAN_IF" -s0 -w /tmp/tc23_server_disabled.pcap \
+  'ip6 and (udp port 546 or udp port 547)' \
+  >/tmp/tc23_server_disabled.log 2>&1 </dev/null &
+CAPTURE_PID=$!
+echo "$CAPTURE_PID" | sudo tee /tmp/tc23_server_disabled.pid >/dev/null
+sleep 2
+sudo kill -0 "$CAPTURE_PID"
+```
+- Expected output: Capture process is running in the background and the client terminal is available.
+
+**Step 3: Generate Information-Request and Solicit**
+- On **LAN Client**:
+```bash
+sudo timeout 15 dhclient -6 -S -v -1 \
+  -pf /run/tc23_info.pid -lf /var/lib/dhcp/dhclient6-tc23-info.leases \
+  "$LAN_IF" >/tmp/tc23_info.log 2>&1
+echo "information_request_exit=$?"
+
+sudo timeout 20 dhclient -6 -v -1 \
+  -pf /run/tc23_solicit.pid -lf /var/lib/dhcp/dhclient6-tc23-solicit.leases \
+  "$LAN_IF" >/tmp/tc23_solicit.log 2>&1
+echo "solicit_exit=$?"
+```
+- Expected output: Client requests are sent; no lease/reply is expected while the DUT server is disabled. A no-response timeout/non-zero client status is acceptable for this negative test.
+
+**Step 4: Stop Capture and Collect Pcap**
+- On **LAN Client**:
+```bash
+CAPTURE_PID=$(sudo cat /tmp/tc23_server_disabled.pid)
+sudo kill -INT "$CAPTURE_PID"
+for n in 1 2 3 4 5; do sudo kill -0 "$CAPTURE_PID" 2>/dev/null || break; sleep 1; done
+if sudo kill -0 "$CAPTURE_PID" 2>/dev/null; then echo "ERROR: tcpdump did not stop"; exit 1; fi
+sudo test -s /tmp/tc23_server_disabled.pcap
+sudo chmod 644 /tmp/tc23_server_disabled.pcap
+sudo cat /tmp/tc23_server_disabled.log
+```
+- On **Test Manager**:
+```bash
+scp ${LAN_CLIENT_SSH}:/tmp/tc23_server_disabled.pcap ${PCAP_DIR}/
+```
+- Expected output: Capture exits and pcap is non-empty.
+
+**Step 5: Analyze DHCPv6 Messages**
+- On **Packet Analyzer**:
+```bash
+tshark -r "${PCAP_DIR}/tc23_server_disabled.pcap" \
+  -Y 'dhcpv6.msgtype==11 && udp.dstport==547' -T fields -e frame.number
+tshark -r "${PCAP_DIR}/tc23_server_disabled.pcap" \
+  -Y 'dhcpv6.msgtype==1 && udp.dstport==547' -T fields -e frame.number
+tshark -r "${PCAP_DIR}/tc23_server_disabled.pcap" \
+  -Y 'udp.srcport==547 && (dhcpv6.msgtype==2 || dhcpv6.msgtype==7)' \
+  -T fields -e frame.number -e dhcpv6.msgtype
+```
+- Expected output: At least one Information-Request and one Solicit are present; the final command returns no server Advertise or Reply frames.
+
+**Step 6: Restore DHCPv6 Server State**
+- On **DUT** (replace `<ORIGINAL_ENABLE>` with the value saved in Step 1):
+```bash
+dmcli eRT setv Device.DHCPv6.Server.Enable bool <ORIGINAL_ENABLE>
+dmcli eRT getv Device.DHCPv6.Server.Enable
+```
+- Expected output: Set succeeds and readback matches the original value.
+
+###### Expected Results
+
+1. DHCPv6 client requests are visible on the LAN.
+2. The disabled DUT sends no DHCPv6 Advertise or Reply.
+3. The original Enable state is restored.
+
+###### Post Condition
+
+1. Capture is stopped and collected.
+2. `Device.DHCPv6.Server.Enable` matches its pre-test value.
+
+
+</details>
+
+<details style="margin-left: 1.5em;">
+<summary><b>DHCPV6-TC-24: Stateless mode switch: Information-Request answered without IA_NA and SLAAC retained</b></summary>
+
+
+##### Test Case ID: DHCPV6-TC-24
+##### Test Case : Stateless mode switch: Information-Request answered without IA_NA and SLAAC retained
+
+###### Objective
+
+After setting the DUT DHCPv6 server to Stateless mode, verify that an Information-Request receives a Reply containing a Server Identifier and no IA_NA lease, that the client keeps its SLAAC addressing, and that the original server configuration can be restored. The content of the DNS option is verified in DHCPV6-TC-18.
+
+###### Preconditions
+
+1. DUT is fully booted; `dmcli` and the DHCPv6 Server object are available.
+2. The wired LAN Client is connected to the DUT and has a global SLAAC address.
+3. `<lan_client_interface>`, `${LAN_CLIENT_SSH}`, and `${PCAP_DIR}` are populated.
+4. `dhclient` and `tcpdump` are available on the LAN Client; `tshark` is available on the Packet Analyzer.
+
+###### Test Steps
+
+**Step 1: Save Current Server Configuration**
+- On **DUT**:
+```bash
+dmcli eRT getv Device.DHCPv6.Server.Enable | tee /tmp/tc24_enable_before.txt
+dmcli eRT getv Device.DHCPv6.Server.X_CISCO_COM_Type | tee /tmp/tc24_type_before.txt
+```
+- Expected output: Both reads report `Execution succeed.`. Record the boolean as `<ORIGINAL_ENABLE>` and the Type string (`Stateful` or `Stateless`) as `<ORIGINAL_TYPE>`.
+
+**Step 2: Enable Stateless Mode**
+- On **DUT** (Type is a string parameter: `Stateful` or `Stateless`):
+```bash
+dmcli eRT setv Device.DHCPv6.Server.Enable bool true
+dmcli eRT setv Device.DHCPv6.Server.X_CISCO_COM_Type string Stateless
+sleep 3
+dmcli eRT getv Device.DHCPv6.Server.Enable
+dmcli eRT getv Device.DHCPv6.Server.X_CISCO_COM_Type
+```
+- Expected output: Set commands succeed; Enable reads `true`; Type reads `Stateless`. Allow up to 30 seconds for apply if needed.
+
+**Step 3: Record SLAAC State and Start Capture**
+- On **LAN Client** (main action terminal; capture runs in the background):
+```bash
+export LAN_IF=<lan_client_interface>
+sudo -v
+sudo dhclient -6 -x "$LAN_IF" || true
+ip -6 -o addr show dev "$LAN_IF" scope global | awk '{print $4}' | sort -u \
+  >/tmp/tc24_addr_before.txt
+sudo rm -f /tmp/tc24_dhcpv6_stateless.pcap /tmp/tc24_dhcpv6_stateless.log /tmp/tc24_dhcpv6_stateless.pid
+sudo tcpdump -U -ni "$LAN_IF" -s0 -w /tmp/tc24_dhcpv6_stateless.pcap \
+  'ip6 and (udp port 546 or udp port 547)' \
+  >/tmp/tc24_dhcpv6_stateless.log 2>&1 </dev/null &
+CAPTURE_PID=$!
+echo "$CAPTURE_PID" | sudo tee /tmp/tc24_dhcpv6_stateless.pid >/dev/null
+sleep 2
+sudo kill -0 "$CAPTURE_PID"
+```
+- Expected output: Pre-test global addresses are saved and capture is running in the background.
+
+**Step 4: Send Information-Request**
+- On **LAN Client**:
+```bash
+sudo timeout 20 dhclient -6 -S -v -1 \
+  -pf /run/tc24_info.pid -lf /var/lib/dhcp/dhclient6-tc24-info.leases \
+  "$LAN_IF" >/tmp/tc24_info.log 2>&1
+echo "dhclient_exit=$?"
+cat /tmp/tc24_info.log
+```
+- Expected output: Client log shows an Information-Request. A Reply is expected; no address lease is requested in stateless mode.
+
+**Step 5: Stop Capture and Collect Pcap**
+- On **LAN Client**:
+```bash
+CAPTURE_PID=$(sudo cat /tmp/tc24_dhcpv6_stateless.pid)
+sudo kill -INT "$CAPTURE_PID"
+for n in 1 2 3 4 5; do sudo kill -0 "$CAPTURE_PID" 2>/dev/null || break; sleep 1; done
+if sudo kill -0 "$CAPTURE_PID" 2>/dev/null; then echo "ERROR: tcpdump did not stop"; exit 1; fi
+sudo test -s /tmp/tc24_dhcpv6_stateless.pcap
+sudo chmod 644 /tmp/tc24_dhcpv6_stateless.pcap
+sudo cat /tmp/tc24_dhcpv6_stateless.log
+```
+- On **Test Manager**:
+```bash
+scp ${LAN_CLIENT_SSH}:/tmp/tc24_dhcpv6_stateless.pcap ${PCAP_DIR}/
+```
+
+- Expected output: Capture exits without errors; the completed pcap is copied to the selected Packet Analyzer directory.
+
+**Step 6: Verify Information-Request/Reply and SLAAC Addressing**
+- On **Packet Analyzer**:
+```bash
+tshark -r "${PCAP_DIR}/tc24_dhcpv6_stateless.pcap" \
+  -Y 'dhcpv6.msgtype==11 && udp.dstport==547' -T fields -e frame.number
+tshark -r "${PCAP_DIR}/tc24_dhcpv6_stateless.pcap" \
+  -Y 'dhcpv6.msgtype==7 && udp.srcport==547' \
+  -T fields -e frame.number -e ipv6.src -e dhcpv6.option.type
+tshark -r "${PCAP_DIR}/tc24_dhcpv6_stateless.pcap" \
+  -Y 'dhcpv6.msgtype==7 && dhcpv6.option.type==3' -T fields -e frame.number
+```
+- On **LAN Client**:
+```bash
+ip -6 -o addr show dev "$LAN_IF" scope global | awk '{print $4}' | sort -u \
+  >/tmp/tc24_addr_after.txt
+grep -Fxf /tmp/tc24_addr_before.txt /tmp/tc24_addr_after.txt
+echo "original_slaac_still_present=$?"
+```
+- Expected output: An Information-Request and server Reply are present; Reply includes a Server Identifier and no IA_NA (option 3); at least one original SLAAC address remains (`original_slaac_still_present=0`). The content of the DNS option is verified in DHCPV6-TC-18.
+
+**Step 7: Restore Server Configuration**
+- On **DUT** (replace placeholders with recorded values):
+```bash
+dmcli eRT setv Device.DHCPv6.Server.X_CISCO_COM_Type string <ORIGINAL_TYPE>
+dmcli eRT setv Device.DHCPv6.Server.Enable bool <ORIGINAL_ENABLE>
+dmcli eRT getv Device.DHCPv6.Server.X_CISCO_COM_Type
+dmcli eRT getv Device.DHCPv6.Server.Enable
+```
+- Expected output: Readbacks match the original values.
+
+###### Expected Results
+
+1. Stateless Information-Request receives a valid DHCPv6 Reply without IA_NA.
+2. The client keeps its SLAAC address; original DUT configuration is restored.
+
+###### Post Condition
+
+1. Capture is stopped and collected; server Enable and Type match their pre-test values.
+
+
+</details>
+
+<details style="margin-left: 1.5em;">
+<summary><b>DHCPV6-TC-25: Stateful mode switch: DUT assigns an IPv6 address via IA_NA</b></summary>
+
+
+##### Test Case ID: DHCPV6-TC-25
+##### Test Case : Stateful mode switch: DUT assigns an IPv6 address via IA_NA
+
+###### Objective
+
+After setting the DUT DHCPv6 server to Stateful mode, verify the DUT completes a DHCPv6 stateful exchange and assigns an IA_NA address to the wired LAN Client, and that the original server configuration can be restored. The RA M flag, lease lifetimes and lease release are verified in DHCPV6-TC-20. Lease renewal is outside this test because the reference lab does not guarantee a short, controllable lease timer.
+
+###### Preconditions
+
+1. DUT is fully booted and supports stateful DHCPv6 Server operation.
+2. An enabled pool associated with the wired LAN exists; the pool's `IANAEnable` is true.
+3. LAN Client is connected to the DUT; `<lan_client_interface>`, `${LAN_CLIENT_SSH}`, and `${PCAP_DIR}` are populated.
+4. `dhclient` and `tcpdump` are available on the LAN Client; `tshark` is available on the Packet Analyzer.
+
+###### Test Steps
+
+**Step 1: Identify an Enabled LAN Pool and Save Server State**
+- On **DUT**:
+```bash
+dmcli eRT getv Device.DHCPv6.Server.Enable
+dmcli eRT getv Device.DHCPv6.Server.X_CISCO_COM_Type
+dmcli eRT getv Device.DHCPv6.Server.PoolNumberOfEntries
+dmcli eRT getnames Device.DHCPv6.Server.Pool.1.
+```
+- Record the original Enable and Type values. For each returned pool instance, read:
+```bash
+dmcli eRT getv Device.DHCPv6.Server.Pool.<i>.Enable
+dmcli eRT getv Device.DHCPv6.Server.Pool.<i>.IANAEnable
+dmcli eRT getv Device.DHCPv6.Server.Pool.<i>.Interface
+```
+- If `Interface` is a `Device.IP.Interface.<n>.` reference, map it to the Linux LAN bridge:
+```bash
+dmcli eRT getv Device.IP.Interface.<n>.Name
+```
+- Expected output: Select an enabled pool serving the DUT LAN with `IANAEnable=true`; do not change pool settings.
+
+**Step 2: Enable Stateful DHCPv6 Server Mode**
+- On **DUT** (Type is a string parameter: `Stateful` or `Stateless`):
+```bash
+dmcli eRT setv Device.DHCPv6.Server.Enable bool true
+dmcli eRT setv Device.DHCPv6.Server.X_CISCO_COM_Type string Stateful
+sleep 3
+dmcli eRT getv Device.DHCPv6.Server.Enable
+dmcli eRT getv Device.DHCPv6.Server.X_CISCO_COM_Type
+```
+- Expected output: Set commands succeed; Enable reads `true`; Type reads `Stateful`. Allow up to 30 seconds for apply if needed.
+
+**Step 3: Release Existing Lease and Start LAN Capture**
+- On **LAN Client** (main action terminal; capture runs in the background):
+```bash
+export LAN_IF=<lan_client_interface>
+sudo -v
+sudo dhclient -6 -r -v "$LAN_IF" || true
+sudo rm -f /tmp/tc25_dhcpv6_stateful.pcap /tmp/tc25_dhcpv6_stateful.log /tmp/tc25_dhcpv6_stateful.pid
+sudo tcpdump -U -ni "$LAN_IF" -s0 -w /tmp/tc25_dhcpv6_stateful.pcap \
+  'ip6 and (udp port 546 or udp port 547)' \
+  >/tmp/tc25_dhcpv6_stateful.log 2>&1 </dev/null &
+CAPTURE_PID=$!
+echo "$CAPTURE_PID" | sudo tee /tmp/tc25_dhcpv6_stateful.pid >/dev/null
+sleep 2
+sudo kill -0 "$CAPTURE_PID"
+```
+- Expected output: Existing DHCPv6 lease is released (if present) and capture is running in the background.
+
+**Step 4: Request a Stateful Lease**
+- On **LAN Client**:
+```bash
+sudo timeout 30 dhclient -6 -v -1 \
+  -pf /run/tc25_dhcpv6.pid -lf /var/lib/dhcp/dhclient6-tc25.leases \
+  "$LAN_IF" >/tmp/tc25_dhclient.log 2>&1
+echo "dhclient_exit=$?"
+cat /tmp/tc25_dhclient.log
+```
+- Expected output: Client reports Solicit, Advertise, Request, and Reply, then completes with a lease.
+
+**Step 5: Stop Capture and Collect Pcap**
+- On **LAN Client**:
+```bash
+CAPTURE_PID=$(sudo cat /tmp/tc25_dhcpv6_stateful.pid)
+sudo kill -INT "$CAPTURE_PID"
+for n in 1 2 3 4 5; do sudo kill -0 "$CAPTURE_PID" 2>/dev/null || break; sleep 1; done
+if sudo kill -0 "$CAPTURE_PID" 2>/dev/null; then echo "ERROR: tcpdump did not stop"; exit 1; fi
+sudo test -s /tmp/tc25_dhcpv6_stateful.pcap
+sudo chmod 644 /tmp/tc25_dhcpv6_stateful.pcap
+sudo cat /tmp/tc25_dhcpv6_stateful.log
+```
+- On **Test Manager**:
+```bash
+scp ${LAN_CLIENT_SSH}:/tmp/tc25_dhcpv6_stateful.pcap ${PCAP_DIR}/
+```
+
+- Expected output: Capture exits without errors; the completed pcap is copied to the selected Packet Analyzer directory.
+
+**Step 6: Verify the Exchange and Assigned Address**
+- On **Packet Analyzer**:
+```bash
+tshark -r "${PCAP_DIR}/tc25_dhcpv6_stateful.pcap" \
+  -Y 'dhcpv6' -T fields -e frame.number -e dhcpv6.msgtype -e ipv6.src -e ipv6.dst
+tshark -r "${PCAP_DIR}/tc25_dhcpv6_stateful.pcap" \
+  -Y 'dhcpv6.msgtype==7 && dhcpv6.option.type==3' -V
+```
+- On **LAN Client**:
+```bash
+ip -6 addr show dev "$LAN_IF" scope global
+```
+- Expected output: Capture includes Solicit (1), Advertise (2), Request (3), and Reply (7). Reply contains IA_NA with an IA Address, and the same IPv6 address is installed on the LAN Client.
+- Alternative check (DM), while the lease is held - On **DUT**:
+```bash
+dmcli eRT getv Device.DHCPv6.Server.Pool.1.ClientNumberOfEntries Device.DHCPv6.Server.Pool.1.IANAEnable Device.RouterAdvertisement.InterfaceSetting.1.Prefixes
+```
+- Expected output: `ClientNumberOfEntries` is at least `1`; `IANAEnable` is `true`; the assigned address lies inside `Prefixes`. The capture and the client address remain the source of truth.
+
+**Step 7: Restore Server State and Release Test Lease**
+- On **LAN Client**:
+```bash
+sudo dhclient -6 -r -v -pf /run/tc25_dhcpv6.pid -lf /var/lib/dhcp/dhclient6-tc25.leases "$LAN_IF" || true
+```
+- On **DUT** (replace placeholders with recorded values):
+```bash
+dmcli eRT setv Device.DHCPv6.Server.X_CISCO_COM_Type string <ORIGINAL_TYPE>
+dmcli eRT setv Device.DHCPv6.Server.Enable bool <ORIGINAL_ENABLE>
+dmcli eRT getv Device.DHCPv6.Server.X_CISCO_COM_Type
+dmcli eRT getv Device.DHCPv6.Server.Enable
+```
+- Expected output: Readbacks match original server configuration.
+
+###### Expected Results
+
+1. The DUT completes the stateful exchange and returns a DHCPv6 Reply containing IA_NA.
+2. The LAN Client installs the assigned address.
+3. Original server Enable and Type values are restored.
+
+###### Post Condition
+
+1. Capture is stopped and collected; the test lease is released.
+
+
+</details>
+
+<details style="margin-left: 1.5em;">
+<summary><b>DHCPV6-TC-26: LAN RA Prefix and Lifetime Consistency Across DHCPv6 Restart</b></summary>
+
+
+##### Test Case ID: DHCPV6-TC-26
 ##### Test Case : LAN RA Prefix and Lifetime Consistency Across DHCPv6 Restart
 
 ###### Objective
 
-Verify that the prefix and lifetimes in the LAN Router Advertisement stay consistent, and the LAN client keeps its SLAAC address and default route, after the Simulator DHCPv6 server and the DUT DHCPv6 client are restarted.
+Verify that the LAN Router Advertisement continues to advertise the same delegated /64 prefix and PIO valid/preferred lifetimes after restarting the Simulator's DHCPv6 server and the DUT's DHCPv6 client.
 
 ###### Preconditions
 
-1. DUT is running an RDK-B image and is fully booted; `Device.DHCPv6.Client.1` is enabled.
-2. IPv6 Simulator runs the Dibbler DHCPv6 server (`dibbler-server` active) with IA_NA pool `2001:db8:1111::/64` and `pd-pool 2601:9c0:d00:1170::/60`; `sudo` access is available on the Simulator.
-3. `tcpdump` is available on the Simulator and LAN client; `dmcli` is available on the DUT.
-4. LAN client interface is `<lan_client_interface>` and holds a SLAAC address from the delegated prefix.
+1. The DUT has acquired a delegated prefix and the LAN client receives RAs from the DUT.
+2. The Simulator's Dibbler configuration is available at `DIB_CONF`; `tcpdump`, `rdisc6`, and `sudo` are available on the LAN client.
+3. Record and back up the original Dibbler configuration before editing it. Do not proceed if the backup or the initial RA capture gate fails.
 
 ###### Test Steps
 
-**Step 1: Capture the initial LAN RA (LAN client)**
+**Step 1: Back up the Simulator configuration and set controlled timers**
+- On **Simulator**:
 ```bash
-sudo tcpdump -U -ni "<lan_client_interface>" -s 0 -w lan-prefix-before.pcap 'ip6 and icmp6' >lan-prefix-before.pcap.log 2>&1 &
-echo $! >lan-prefix-before.pcap.pid
-sleep 10
-CAPTURE_PID=$(cat lan-prefix-before.pcap.pid)
-sudo kill -INT "$CAPTURE_PID"
-while sudo kill -0 "$CAPTURE_PID" 2>/dev/null; do sleep 1; done
-tcpdump -nn -vv -r lan-prefix-before.pcap 'ip6 and icmp6'
-```
-- Expected: RA with PIO `2601:9c0:d00:1170::/64`, flags `[onlink, auto]`; record the lifetimes.
-
-**Step 2: Restart the DHCPv6 server (Simulator)**
-```bash
+export DIB_CONF=$(ls /etc/dibbler/server.conf /var/lib/dibbler/server.conf 2>/dev/null | head -n 1)
+if [ -z "$DIB_CONF" ] || ! sudo test -f "$DIB_CONF"; then echo "ERROR: Dibbler config not found"; exit 1; fi
+sudo cp "$DIB_CONF" "$DIB_CONF.tc26.bak"
+sudo test -s "$DIB_CONF.tc26.bak" || { echo "ERROR: config backup failed"; exit 1; }
+sudo sed -i -E '/^[[:space:]]*(t1|T1|t2|T2|prefered-lifetime|preferred-lifetime|valid-lifetime)[[:space:]]/d' "$DIB_CONF"
+sudo sed -i -E '/^[[:space:]]*iface[[:space:]].*\{/a\ t1 60\n t2 96\n prefered-lifetime 120\n valid-lifetime 240' "$DIB_CONF"
+sudo cat "$DIB_CONF"
 sudo systemctl restart dibbler-server
 sudo systemctl is-active dibbler-server
 ```
+- Expected output: The edited configuration contains T1 `60`, T2 `96`, preferred lifetime `120`, and valid lifetime `240`; `dibbler-server` is active.
 
-**Step 3: Restart the DHCPv6 client (DUT)**
+**Step 2: Acquire the prefix and capture the before-RA**
+- On **DUT**:
 ```bash
 dmcli eRT setv Device.DHCPv6.Client.1.Enable bool false
 sleep 3
 dmcli eRT setv Device.DHCPv6.Client.1.Enable bool true
-```
-
-**Step 4: Capture the LAN RA after restart (LAN client)**
-```bash
-sudo tcpdump -U -ni "<lan_client_interface>" -s 0 -w lan-prefix-after.pcap 'ip6 and icmp6' >lan-prefix-after.pcap.log 2>&1 &
-echo $! >lan-prefix-after.pcap.pid
-sleep 10
-CAPTURE_PID=$(cat lan-prefix-after.pcap.pid)
-sudo kill -INT "$CAPTURE_PID"
-while sudo kill -0 "$CAPTURE_PID" 2>/dev/null; do sleep 1; done
-tcpdump -nn -vv -r lan-prefix-after.pcap 'ip6 and icmp6'
-```
-
-**Step 5: Check client address and routes (LAN client)**
-```bash
-ip -6 addr show dev <lan_client_interface>
-ip -6 route show
-```
-- Expected: same PIO prefix and lifetimes as before; SLAAC address retained; default route via the DUT link-local address.
-
-###### Expected Results
-
-1. The PIO prefix and lifetimes in the RAs before and after the restart are identical.
-2. The LAN client keeps its SLAAC address from the same /64.
-3. The LAN client keeps its default route via the DUT link-local address.
-
-###### Post Condition
-
-1. Captures are stopped.
-2. `dibbler-server` is `active` and the DUT holds its delegated prefix again.
-
-
-</details>
-
-<details style="margin-left: 1.5em;">
-<summary><b>DHCPV6-TC-20: PD Valid Lifetime Expiry Withdraws LAN Prefix</b></summary>
-
-
-##### Test Case ID: DHCPV6-TC-20
-##### Test Case : PD Valid Lifetime Expiry Withdraws LAN Prefix
-
-###### Objective
-
-Validate that after the valid lifetime expires without renewal, the DUT removes the delegated prefix from `<dut_lan_interface>`, stops advertising it, and the LAN client deprecates then removes its SLAAC address.
-
-###### Preconditions
-
-1. DHCPV6-TC-01 has passed: the DUT holds the delegated prefix `2601:9c0:d00:1170::/60` and the LAN client has a SLAAC address.
-2. Dibbler server on Simulator (sudo access)
-3. LAN client holds a SLAAC address in the delegated prefix
-
-###### Test Steps
-
-**Step 1: Set short lifetimes on server (Simulator)**
-```bash
-export DIB_CONF=$(ls /etc/dibbler/server.conf /var/lib/dibbler/server.conf 2>/dev/null | head -n 1)
-sudo cp $DIB_CONF $DIB_CONF.tc20.bak
-sudo sed -i -E '/^[[:space:]]*(t1|T1|t2|T2|prefered-lifetime|preferred-lifetime|valid-lifetime)[[:space:]]/d' $DIB_CONF
-sudo sed -i -E '/^[[:space:]]*iface[[:space:]].*\{/a\ t1 60\n t2 96\n prefered-lifetime 120\n valid-lifetime 240' $DIB_CONF
-sudo systemctl restart dibbler-server; sleep 2; sudo systemctl is-active dibbler-server
-```
-
-**Step 2: Re-acquire PD (DUT)**
-```bash
-dmcli eRT setv Device.DHCPv6.Client.1.Renew bool true
 sleep 15
 sysevent get ipv6_prefix
-dmcli eRT getv Device.X_RDK_WanManager.Interface.<i>.VirtualInterface.<j>.IP.IPv6Prefix
 ```
-
-**Step 3: Start LAN RA capture (LAN client)**
+- On **LAN client**:
 ```bash
 export LAN_IF=<lan_client_interface>
-sudo tcpdump -i <lan_client_interface> -U -s0 -w /tmp/tc20_lan_ra.pcap 'icmp6 and ip6[40]==134' & echo $! > /tmp/tc20.pid
+sudo -v
+sudo timeout 15 tcpdump -ni "$LAN_IF" -c 3 'icmp6 and ip6[40]==134' >/dev/null 2>&1
+echo "ra_gate_exit=$?"
 ```
+- Expected output: The DUT has its delegated prefix and `ra_gate_exit=0`. Stop if the gate fails.
+- Capture and solicit an RA:
+```bash
+sudo tcpdump -ni "$LAN_IF" -U -s0 -w /tmp/tc26_before.pcap \
+  'icmp6 and ip6[40]==134' >/tmp/tc26_before_capture.log 2>&1 &
+CAPTURE_PID=$!
+sleep 1
+rdisc6 -1 -n "$LAN_IF"
+sleep 2
+sudo kill -INT "$CAPTURE_PID"
+tcpdump -nn -vv -r /tmp/tc26_before.pcap 2>/dev/null | grep 'prefix info option'
+```
+- Expected output: At least one PIO is present for the active LAN prefix, with valid time `240s` and preferred time `120s`. Stop if the capture contains no PIO.
 
-**Step 4: Stop server so renewal cannot succeed (Simulator)**
+**Step 3: Restart both sides and capture the after-RA**
+- On **Simulator**:
 ```bash
-sudo systemctl stop dibbler-server
+sudo systemctl restart dibbler-server
+sudo systemctl is-active dibbler-server
 ```
-
-**Step 5: Check deprecation after preferred lifetime, removal after valid lifetime**
-- LAN client:
+- On **DUT**:
 ```bash
-sleep 130; ip -6 addr show dev <lan_client_interface> scope global | grep -E 'deprecated|2601:9c0'
-sleep 125; ip -6 addr show dev <lan_client_interface> scope global | grep 2601:9c0 || echo "ADDR_REMOVED"
-```
-- DUT (run at the same time as the client commands above; no `sudo` on the DUT):
-```bash
-sleep 255
-ip -6 addr show dev <dut_lan_interface> scope global | grep 2601:9c0 || echo "PREFIX_REMOVED"
+dmcli eRT setv Device.DHCPv6.Client.1.Enable bool false
+sleep 3
+dmcli eRT setv Device.DHCPv6.Client.1.Enable bool true
+sleep 15
 sysevent get ipv6_prefix
-dmcli eRT getv Device.X_RDK_WanManager.Interface.<i>.VirtualInterface.<j>.IP.IPv6Prefix
-ip -6 route show | grep 2601:9c0 || echo "ROUTE_REMOVED"
 ```
+- On **LAN client**, repeat the RA gate and capture/solicitation from Step 2, saving the capture as `/tmp/tc26_after.pcap`, then inspect it:
+```bash
+tcpdump -nn -vv -r /tmp/tc26_after.pcap 2>/dev/null | grep 'prefix info option'
+ip -6 addr show dev "$LAN_IF" scope global
+ip -6 route show default
+```
+- Expected output: The after-RA has a PIO with the same prefix and `240s` valid / `120s` preferred lifetimes; the client retains a global address and default route.
 
-**Step 6: Stop capture and inspect RAs (LAN client)**
+**Step 4: Restore the original Simulator configuration**
+- On **Simulator**:
 ```bash
-sudo kill -INT $(cat /tmp/tc20.pid)
-tshark -r /tmp/tc20_lan_ra.pcap -Y 'icmpv6.type==134' -T fields -e frame.time_relative -e icmpv6.nd.ra.router_lifetime -e icmpv6.opt.prefix -e icmpv6.opt.prefix.valid_lifetime -e icmpv6.opt.prefix.preferred_lifetime
+sudo cp "$DIB_CONF.tc26.bak" "$DIB_CONF"
+sudo diff -u "$DIB_CONF.tc26.bak" "$DIB_CONF"
+sudo systemctl restart dibbler-server
+sudo systemctl is-active dibbler-server
 ```
-
-**Step 7: Restore (Simulator, then DUT)**
+- On **DUT**, renew the client state and verify prefix acquisition:
 ```bash
-sudo cp $DIB_CONF.tc20.bak $DIB_CONF && sudo systemctl restart dibbler-server
-```
-```bash
-dmcli eRT setv Device.DHCPv6.Client.1.Enable bool false; sleep 3
-dmcli eRT setv Device.DHCPv6.Client.1.Enable bool true; sleep 15
+dmcli eRT setv Device.DHCPv6.Client.1.Enable bool false
+sleep 3
+dmcli eRT setv Device.DHCPv6.Client.1.Enable bool true
+sleep 15
 sysevent get ipv6_prefix
-dmcli eRT getv Device.X_RDK_WanManager.Interface.<i>.VirtualInterface.<j>.IP.IPv6Prefix
 ```
 
 ###### Expected Results
 
-1. Client address shows `deprecated` after preferred lifetime and is removed after valid lifetime
-2. DUT `<dut_lan_interface>` has no address from the delegated prefix; PD route removed
-3. RAs after expiry carry no PIO for the old prefix, or carry it with lifetimes 0
-4. Baseline restore reacquires `2601:9c0:d00:1170::/60`
+1. Before and after the restarts, the LAN PIO advertises the same prefix with valid lifetime `240s` and preferred lifetime `120s`.
+2. The DUT retains/acquires the expected delegated prefix, and the LAN client has a global address and default route.
+3. The original Dibbler configuration is restored and the service is active after reload.
 
 ###### Post Condition
 
-1. The Dibbler configuration is restored from `$DIB_CONF.tc20.bak` and `dibbler-server` is `active`.
-2. The DUT re-acquires the baseline prefix `2601:9c0:d00:1170::/60` after the client Enable cycle.
-3. The RA capture is stopped.
+1. The original Simulator configuration is restored and `dibbler-server` has been restarted with it.
+2. The DUT has reacquired the baseline prefix; before/after RA captures are retained as validation evidence.
 
 
 </details>
 
 <details style="margin-left: 1.5em;">
-<summary><b>DHCPV6-TC-21: Server Changes Delegated Prefix (LAN Renumbering)</b></summary>
+<summary><b>DHCPV6-TC-27: DHCPv6 IA_PD Renew with Active Server</b></summary>
 
 
-##### Test Case ID: DHCPV6-TC-21
-##### Test Case : Server Changes Delegated Prefix (LAN Renumbering)
-
-###### Objective
-
-Validate that when the server delegates a new prefix, the DUT installs it on `<dut_lan_interface>`, advertises the new PIO, and retires the old prefix (preferred lifetime 0 or no longer advertised).
-
-###### Preconditions
-
-1. DHCPV6-TC-01 has passed: the DUT holds the delegated prefix `2601:9c0:d00:1170::/60` and the LAN client has a SLAAC address.
-2. Dibbler `pd-pool` editable (sudo on Simulator)
-3. LAN client has a SLAAC address in the old prefix
-
-###### Test Steps
-
-**Step 1: Record old state (DUT)**
-```bash
-sysevent get ipv6_prefix; ip -6 addr show dev <dut_lan_interface> scope global
-dmcli eRT getv Device.X_RDK_WanManager.Interface.<i>.VirtualInterface.<j>.IP.IPv6Prefix
-```
-
-**Step 2: Start captures**
-- LAN client:
-```bash
-export LAN_IF=<lan_client_interface>
-sudo tcpdump -i <lan_client_interface> -U -s0 -w /tmp/tc21_lan_ra.pcap 'icmp6 and ip6[40]==134' & echo $! > /tmp/tc21_lan.pid
-```
-- Simulator:
-```bash
-sudo tcpdump -i <simulator_wan_interface> -U -s0 -w /tmp/tc21_wan.pcap 'udp port 546 or udp port 547' & echo $! > /tmp/tc21_wan.pid
-```
-
-**Step 3: Change the pool and restart server (Simulator)**
-```bash
-export DIB_CONF=$(ls /etc/dibbler/server.conf /var/lib/dibbler/server.conf 2>/dev/null | head -n 1)
-sudo cp $DIB_CONF $DIB_CONF.tc21.bak
-sudo grep -n -i 'pd-pool' $DIB_CONF
-sudo sed -i -E 's/pd-pool[[:space:]]+2601:9c0:d00:1170::/pd-pool 2601:9c0:d00:1180::/' $DIB_CONF
-sudo systemctl restart dibbler-server; sleep 2; sudo systemctl is-active dibbler-server
-```
-
-**Step 4: Force new exchange (DUT)**
-```bash
-dmcli eRT setv Device.DHCPv6.Client.1.Enable bool false; sleep 3
-dmcli eRT setv Device.DHCPv6.Client.1.Enable bool true; sleep 25
-sysevent get ipv6_prefix; ip -6 addr show dev <dut_lan_interface> scope global
-dmcli eRT getv Device.X_RDK_WanManager.Interface.<i>.VirtualInterface.<j>.IP.IPv6Prefix
-```
-
-**Step 5: Verify client, stop captures**
-- LAN client:
-```bash
-ip -6 addr show dev <lan_client_interface> scope global; ip -6 route show default
-sudo kill -INT $(cat /tmp/tc21_lan.pid)
-tshark -r /tmp/tc21_lan_ra.pcap -Y 'icmpv6.type==134' -T fields -e frame.time_relative -e icmpv6.opt.prefix -e icmpv6.opt.prefix.preferred_lifetime
-```
-- Simulator:
-```bash
-sudo kill -INT $(cat /tmp/tc21_wan.pid)
-tcpdump -nn -vv -r /tmp/tc21_wan.pcap 2>/dev/null | grep -oE 'dhcp6 [a-z]+|IA_PD-prefix [0-9a-f:]+/[0-9]+'
-```
-
-**Step 6: Restore (Simulator, then DUT)**
-```bash
-sudo cp $DIB_CONF.tc21.bak $DIB_CONF && sudo systemctl restart dibbler-server
-```
-```bash
-dmcli eRT setv Device.DHCPv6.Client.1.Enable bool false; sleep 3
-dmcli eRT setv Device.DHCPv6.Client.1.Enable bool true; sleep 25
-sysevent get ipv6_prefix
-dmcli eRT getv Device.X_RDK_WanManager.Interface.<i>.VirtualInterface.<j>.IP.IPv6Prefix
-```
-
-###### Expected Results
-
-1. DUT `ipv6_prefix` = `2601:9c0:d00:1180::/60`; `<dut_lan_interface>` address in the new /64
-2. RA has PIO for the new /64 (A=1, L=1)
-3. Old /64 advertised with preferred lifetime 0, or no longer advertised
-4. LAN client has a SLAAC address in the new /64 and a working default route
-5. Restore returns `2601:9c0:d00:1170::/60`
-
-###### Post Condition
-
-1. The Dibbler configuration is restored from `$DIB_CONF.tc21.bak` and `dibbler-server` is `active`.
-2. The DUT re-acquires `2601:9c0:d00:1170::/60`; `<dut_lan_interface>` carries no stale `1180` address.
-
-
-</details>
-
-<details style="margin-left: 1.5em;">
-<summary><b>DHCPV6-TC-22: Renew Fails, DUT Rebinds After T2</b></summary>
-
-
-##### Test Case ID: DHCPV6-TC-22
-##### Test Case : Renew Fails, DUT Rebinds After T2
+##### Test Case ID: DHCPV6-TC-27
+##### Test Case : DHCPv6 IA_PD Renew with Active Server
 
 ###### Objective
 
-Validate the DUT sends Renew at T1, then multicast Rebind at T2 when no Reply arrives, and keeps the prefix until the valid lifetime.
+Verify that the DUT automatically renews an active DHCPv6 IA_PD lease near T1, receives a successful Reply for the same IA_PD and retains the delegated prefix. This test does not exercise server outage, Rebind, LAN RA behavior, or client connectivity probes.
 
 ###### Preconditions
 
-1. DHCPV6-TC-01 has passed: the DUT holds the delegated prefix `2601:9c0:d00:1170::/60` and the LAN client has a SLAAC address.
-2. Dibbler server on Simulator (sudo access)
+1. The DUT has an active delegated prefix from the Simulator and the expected prefix is recorded.
+2. The Dibbler server is active; its configuration is editable and can be restored after the test.
+3. `tcpdump`, `dmcli`, and `sysevent` are available on the DUT; `tcpdump` is available on the Simulator for optional corroborating capture.
 
 ###### Test Steps
 
-**Step 1: Set short timers T1=60, T2=96 (Simulator)**
+**Step 1: Back up the Simulator configuration and set short timers**
+- On **Simulator**:
 ```bash
 export DIB_CONF=$(ls /etc/dibbler/server.conf /var/lib/dibbler/server.conf 2>/dev/null | head -n 1)
-sudo cp $DIB_CONF $DIB_CONF.tc22.bak
-sudo sed -i -E '/^[[:space:]]*(t1|T1|t2|T2|prefered-lifetime|preferred-lifetime|valid-lifetime)[[:space:]]/d' $DIB_CONF
-sudo sed -i -E '/^[[:space:]]*iface[[:space:]].*\{/a\ t1 60\n t2 96\n prefered-lifetime 120\n valid-lifetime 240' $DIB_CONF
-sudo systemctl restart dibbler-server; sleep 2
+if [ -z "$DIB_CONF" ] || ! sudo test -f "$DIB_CONF"; then echo "ERROR: Dibbler config not found"; exit 1; fi
+sudo cp "$DIB_CONF" "$DIB_CONF.tc27.bak"
+sudo test -s "$DIB_CONF.tc27.bak" || { echo "ERROR: config backup failed"; exit 1; }
+sudo sed -i -E '/^[[:space:]]*(t1|T1|t2|T2|prefered-lifetime|preferred-lifetime|valid-lifetime)[[:space:]]/d' "$DIB_CONF"
+sudo sed -i -E '/^[[:space:]]*iface[[:space:]].*\{/a\ t1 60\n t2 96\n prefered-lifetime 120\n valid-lifetime 240' "$DIB_CONF"
+sudo cat "$DIB_CONF"
+sudo systemctl restart dibbler-server
+sudo systemctl is-active dibbler-server
 ```
+- Expected output: The active configuration contains T1 `60`, T2 `96`, preferred lifetime `120`, and valid lifetime `240`; `dibbler-server` is active.
 
-**Step 2: Start DUT capture, re-acquire PD (DUT)**
+**Step 2: Capture the initial lease and wait through T1 with the server available**
+- On **DUT**:
 ```bash
-tcpdump -i $(sysevent get current_wan_ifname) -U -s0 -w /tmp/tc22_dut.pcap 'udp port 546 or udp port 547' & echo $! > /tmp/tc22_dut.pid
-dmcli eRT setv Device.DHCPv6.Client.1.Enable bool false; sleep 3
-dmcli eRT setv Device.DHCPv6.Client.1.Enable bool true; sleep 15
+WAN_IF=$(sysevent get current_wan_ifname)
+tcpdump -i "$WAN_IF" -U -s0 -w /tmp/tc27_pd_renew.pcap \
+  'udp port 546 or udp port 547' >/tmp/tc27_pd_renew_capture.log 2>&1 &
+CAPTURE_PID=$!
+echo "$CAPTURE_PID" > /tmp/tc27_pd_renew.pid
+sleep 2
+kill -0 "$CAPTURE_PID" || { echo "ERROR: DHCPv6 capture did not start"; exit 1; }
+dmcli eRT setv Device.DHCPv6.Client.1.Enable bool false
+sleep 3
+dmcli eRT setv Device.DHCPv6.Client.1.Enable bool true
+sleep 15
+PD_BEFORE=$(sysevent get ipv6_prefix)
+if [ -z "$PD_BEFORE" ]; then
+  kill -INT "$CAPTURE_PID"
+  echo "ERROR: no delegated prefix after acquisition"
+  exit 1
+fi
+echo "pd_before=$PD_BEFORE"
+sleep 70
+kill -INT "$CAPTURE_PID"
+PD_AFTER=$(sysevent get ipv6_prefix)
+echo "pd_after=$PD_AFTER"
+[ "$PD_AFTER" = "$PD_BEFORE" ] || { echo "ERROR: delegated prefix changed"; exit 1; }
 ```
+- Expected output: The client is enabled, has the baseline prefix, and the capture includes the initial timer-bearing Reply and the subsequent T1 renewal. Do not stop `dibbler-server` or toggle the client again during the wait.
 
-**Step 3: Silence the server right after the Reply (Simulator)**
+**Step 3: Verify the Renew/Reply pair and prefix state**
+- On **DUT**:
 ```bash
-sudo systemctl stop dibbler-server
-```
-
-**Step 4: Wait through T1 and T2, then verify (DUT)**
-```bash
-sleep 130
-sysevent get ipv6_prefix; ip -6 addr show dev <dut_lan_interface> scope global
-dmcli eRT getv Device.X_RDK_WanManager.Interface.<i>.VirtualInterface.<j>.IP.IPv6Prefix
-kill -INT $(cat /tmp/tc22_dut.pid)
-tcpdump -nn -tt -r /tmp/tc22_dut.pcap 'udp port 546 or udp port 547' 2>/dev/null | grep -E 'dhcp6 (solicit|renew|rebind|request|reply)' | awk '{print $1, $0}' | grep -oE '^[0-9.]+|dhcp6 [a-z]+' | paste - -
-```
-
-**Step 5: Restore (Simulator, then DUT)**
-```bash
-sudo cp $DIB_CONF.tc22.bak $DIB_CONF && sudo systemctl restart dibbler-server
-```
-```bash
-dmcli eRT setv Device.DHCPv6.Client.1.Enable bool false; sleep 3
-dmcli eRT setv Device.DHCPv6.Client.1.Enable bool true; sleep 15
+tcpdump -nn -tt -vv -r /tmp/tc27_pd_renew.pcap 2>/dev/null |
+  grep -E 'dhcp6 (renew|reply)'
 sysevent get ipv6_prefix
 dmcli eRT getv Device.X_RDK_WanManager.Interface.<i>.VirtualInterface.<j>.IP.IPv6Prefix
 ```
+- Expected output: A Renew carrying IA_PD is followed by a successful Reply for the same IAID and delegated prefix. The Reply carries refreshed T1/T2 and positive preferred/valid lifetimes; the DUT still holds the same delegated prefix.
 
-###### Expected Results
-
-1. First Renew about 60 s after the Reply, retransmitted with backoff
-2. First Rebind about 96 s after the Reply, sent to `ff02::1:2`
-3. Prefix still installed at about 130 s (before valid lifetime 240 s)
-4. After server restore, normal exchange resumes
-
-###### Post Condition
-
-1. The Dibbler configuration is restored from its `.tc22.bak` backup and `dibbler-server` is `active`.
-2. The DUT holds a valid lease for the baseline prefix.
-
-
-</details>
-
-<details style="margin-left: 1.5em;">
-<summary><b>DHCPV6-TC-23: No Prefix Available (NoPrefixAvail)</b></summary>
-
-
-##### Test Case ID: DHCPV6-TC-23
-##### Test Case : No Prefix Available (NoPrefixAvail)
-
-###### Objective
-
-Validate that when the server returns status `NoPrefixAvail` for IA_PD, the DUT installs no LAN prefix, keeps retrying, and recovers once a prefix is available.
-
-###### Preconditions
-
-1. DHCPV6-TC-01 has passed: the DUT holds the delegated prefix `2601:9c0:d00:1170::/60` and the LAN client has a SLAAC address.
-2. Dibbler config editable (sudo on Simulator)
-
-###### Test Steps
-
-**Step 1: Start Simulator capture**
+**Step 4: Restore the Simulator configuration**
+- On **Simulator**:
 ```bash
-sudo tcpdump -i <simulator_wan_interface> -U -s0 -w /tmp/tc23.pcap 'udp port 546 or udp port 547' & echo $! > /tmp/tc23.pid
+sudo cp "$DIB_CONF.tc27.bak" "$DIB_CONF"
+sudo diff -u "$DIB_CONF.tc27.bak" "$DIB_CONF"
+sudo systemctl restart dibbler-server
+sudo systemctl is-active dibbler-server
 ```
-
-**Step 2: Remove the PD pool (Simulator)**
+- On **DUT**, reacquire a lease using the restored server configuration:
 ```bash
-export DIB_CONF=$(ls /etc/dibbler/server.conf /var/lib/dibbler/server.conf 2>/dev/null | head -n 1)
-sudo cp $DIB_CONF $DIB_CONF.tc23.bak
-sudo grep -n -i -E 'pd-class|pd-pool|pd-length' $DIB_CONF
-sudo sed -i -E '/pd-class/,/^[[:space:]]*\}/ s/^/#/' $DIB_CONF
-sudo grep -n -i -E 'pd-class|pd-pool|pd-length|\}' $DIB_CONF
-sudo systemctl restart dibbler-server; sleep 2; sudo systemctl is-active dibbler-server
-```
-> The `sed` range comments the whole `pd-class { ... }` block, including the closing brace. Verify with the `grep` that every line of the block starts with `#`.
-
-**Step 3: Restart DUT client and observe (DUT)**
-```bash
-dmcli eRT setv Device.DHCPv6.Client.1.Enable bool false; sleep 3
-dmcli eRT setv Device.DHCPv6.Client.1.Enable bool true; sleep 40
-sysevent get ipv6_prefix
-dmcli eRT getv Device.X_RDK_WanManager.Interface.<i>.VirtualInterface.<j>.IP.IPv6Prefix
-ip -6 addr show dev <dut_lan_interface> scope global
+dmcli eRT setv Device.DHCPv6.Client.1.Enable bool false
+sleep 3
+dmcli eRT setv Device.DHCPv6.Client.1.Enable bool true
+sleep 15
 dmcli eRT getv Device.DHCPv6.Client.1.Status
-```
-
-**Step 4: LAN client RA check**
-```bash
-export LAN_IF=<lan_client_interface>
-rdisc6 -1 <lan_client_interface> | grep -E 'Prefix|Router lifetime'
-```
-
-**Step 5: Stop capture and inspect status (Simulator)**
-```bash
-sudo kill -INT $(cat /tmp/tc23.pid)
-tshark -r /tmp/tc23.pcap -Y 'dhcpv6' -T fields -e frame.time_relative -e dhcpv6.msgtype -e dhcpv6.iaid -e dhcpv6.status_code
-```
-
-**Step 6: Restore (Simulator, then DUT)**
-```bash
-sudo cp $DIB_CONF.tc23.bak $DIB_CONF && sudo systemctl restart dibbler-server
-```
-```bash
-dmcli eRT setv Device.DHCPv6.Client.1.Enable bool false; sleep 3
-dmcli eRT setv Device.DHCPv6.Client.1.Enable bool true; sleep 20
 sysevent get ipv6_prefix
-dmcli eRT getv Device.X_RDK_WanManager.Interface.<i>.VirtualInterface.<j>.IP.IPv6Prefix
 ```
 
 ###### Expected Results
 
-1. Server message carries IA_PD status code 6 (NoPrefixAvail)
-2. DUT installs no delegated prefix on `<dut_lan_interface>`; no stale prefix in LAN RA
-3. DUT keeps retrying (Solicit repeats) with no crash
-4. After restore, PD is acquired and LAN RA returns
+1. The client sends an automatic Renew containing IA_PD near T1 while the server is active.
+2. The server returns a Reply with Success for the same IAID and delegated prefix, with refreshed positive lifetimes.
+3. The delegated prefix remains installed on the DUT; no Rebind or LAN connectivity test is part of this case.
+4. The original Simulator configuration is restored and `dibbler-server` is active.
 
 ###### Post Condition
 
-1. The Dibbler configuration (including the `pd-pool` line) is restored from its backup and `dibbler-server` is `active`.
-2. The DUT re-acquires the baseline prefix `2601:9c0:d00:1170::/60`.
-
-
-</details>
-
-<details style="margin-left: 1.5em;">
-<summary><b>DHCPV6-TC-24: DHCPv6 Release on Client Disable</b></summary>
-
-
-##### Test Case ID: DHCPV6-TC-24
-##### Test Case : DHCPv6 Release on Client Disable
-
-###### Objective
-
-Validate that disabling the DHCPv6 client sends a Release with IA_PD, the server accepts it, and the DUT removes the prefix; re-enabling reacquires it.
-
-###### Preconditions
-
-1. DHCPV6-TC-01 has passed: the DUT holds the delegated prefix `2601:9c0:d00:1170::/60` and the LAN client has a SLAAC address.
-2. DUT DHCPv6 client is `Enabled` and holds a lease; `tcpdump` is available on the DUT and the Simulator.
-
-###### Test Steps
-
-**Step 1: Start captures**
-- Simulator:
-```bash
-sudo tcpdump -i <simulator_wan_interface> -U -s0 -w /tmp/tc24.pcap 'udp port 546 or udp port 547' & echo $! > /tmp/tc24.pid
-```
-- DUT:
-```bash
-tcpdump -i $(sysevent get current_wan_ifname) -U -s0 -w /tmp/tc24_dut.pcap 'udp port 546 or udp port 547' & echo $! > /tmp/tc24_dut.pid
-```
-
-**Step 2: Disable client and check state (DUT)**
-```bash
-dmcli eRT setv Device.DHCPv6.Client.1.Enable bool false; sleep 10
-sysevent get ipv6_prefix; ip -6 addr show dev <dut_lan_interface> scope global
-dmcli eRT getv Device.X_RDK_WanManager.Interface.<i>.VirtualInterface.<j>.IP.IPv6Prefix
-```
-
-**Step 3: Re-enable (DUT)**
-```bash
-dmcli eRT setv Device.DHCPv6.Client.1.Enable bool true; sleep 20
-sysevent get ipv6_prefix
-dmcli eRT getv Device.X_RDK_WanManager.Interface.<i>.VirtualInterface.<j>.IP.IPv6Prefix
-```
-
-**Step 4: Stop captures and analyze**
-- DUT:
-```bash
-kill -INT $(cat /tmp/tc24_dut.pid)
-tcpdump -nn -vv -r /tmp/tc24_dut.pcap 2>/dev/null | grep -E 'dhcp6 (release|reply|solicit|request)|IA_PD|status'
-```
-- Simulator:
-```bash
-sudo kill -INT $(cat /tmp/tc24.pid)
-tshark -r /tmp/tc24.pcap -Y 'dhcpv6.msgtype==8 || dhcpv6.msgtype==7' -V | grep -E 'Message type|Identity Association for Prefix|Status Code|IAPD-prefix|Prefix address'
-```
-
-###### Expected Results
-
-1. `dhcp6 release` (msgtype 8) containing IA_PD is sent; Reply with Success follows
-2. Prefix removed from DUT/`<dut_lan_interface>` after disable
-3. Re-enable runs Solicit to Reply and restores `2601:9c0:d00:1170::/60`
-4. Note: If no Release is sent, record as a finding (RFC 8415 s18.2.7: client SHOULD release).
-
-###### Post Condition
-
-1. The DHCPv6 client is `Enabled` again and holds a valid lease.
-2. The captures are stopped.
-
-
-</details>
-
-<details style="margin-left: 1.5em;">
-<summary><b>DHCPV6-TC-25: Stateless DHCPv6 (Information-Request) on LAN</b></summary>
-
-
-##### Test Case ID: DHCPV6-TC-25
-##### Test Case : Stateless DHCPv6 (Information-Request) on LAN
-
-###### Objective
-
-Validate that a LAN client gets DNS/other config from the DUT via stateless DHCPv6 (Information-Request/Reply) without an IA_NA address.
-
-###### Preconditions
-
-1. DHCPV6-TC-01 has passed: the DUT holds the delegated prefix `2601:9c0:d00:1170::/60` and the LAN client has a SLAAC address.
-2. LAN RA has O=1 (see DHCPV6-TC-11)
-3. `dhclient` on the LAN client
-
-###### Test Steps
-
-**Step 1: Start DHCPv6 capture (LAN client)**
-```bash
-export LAN_IF=<lan_client_interface>
-sudo tcpdump -i $LAN_IF -U -s0 -w /tmp/tc25.pcap 'udp port 546 or udp port 547' & echo $! > /tmp/tc25.pid
-```
-
-**Step 2: Send Information-Request (LAN client)**
-```bash
-sudo dhclient -6 -S -v $LAN_IF
-```
-- Expected: `dhclient` reports a Reply with DNS configuration and no IA_NA address.
-
-**Step 3: Stop capture (LAN client)**
-```bash
-sudo kill -INT $(cat /tmp/tc25.pid)
-```
-
-**Step 4: Analyze the exchange (LAN client)**
-```bash
-tshark -r /tmp/tc25.pcap -Y 'dhcpv6' -T fields -e frame.time_relative -e dhcpv6.msgtype -e ipv6.src -e dhcpv6.option.type
-```
-
-**Step 5: Check resolver and addresses (LAN client)**
-```bash
-cat /etc/resolv.conf
-ip -6 addr show dev $LAN_IF scope global
-```
-
-**Step 6: Cleanup (LAN client)**
-```bash
-sudo dhclient -6 -r $LAN_IF
-```
-
-###### Expected Results
-
-1. Information-Request (msgtype 11) sent; Reply (msgtype 7) from DUT link-local
-2. Reply carries DNS servers (option 23); no IA_NA address assigned
-3. If there is no Reply, record as a finding (stateless DHCPv6 not served on LAN)
-
-###### Post Condition
-
-1. The captures are stopped.
-2. The LAN client keeps its original resolver configuration.
+1. The DUT DHCPv6 client remains enabled and holds the delegated prefix.
+2. The original Dibbler configuration is restored and the service has been restarted with it.
 
 
 </details>
@@ -2640,10 +3040,10 @@ sudo dhclient -6 -r $LAN_IF
 <summary><strong><span style="font-size: 1.25em;">Advanced/Manual intervention tests (10)</span></strong></summary>
 
 <details style="margin-left: 1.5em;">
-<summary><b>DHCPV6-TC-26: No IA_PD offered, no global /64 on LAN</b></summary>
+<summary><b>DHCPV6-TC-28: No IA_PD offered, no global /64 on LAN</b></summary>
 
 
-##### Test Case ID: DHCPV6-TC-26
+##### Test Case ID: DHCPV6-TC-28
 ##### Test Case : No IA_PD offered, no global /64 on LAN
 
 ###### Objective
@@ -2661,18 +3061,18 @@ Validate that when the upstream server grants no IA_PD, the DUT advertises no de
 **Step 1: Start captures**
 - Simulator:
 ```bash
-sudo tcpdump -i <simulator_wan_interface> -U -s0 -w /tmp/tc26_wan.pcap 'udp port 546 or udp port 547' & echo $! > /tmp/tc26_wan.pid
+sudo tcpdump -i <simulator_wan_interface> -U -s0 -w /tmp/tc28_wan.pcap 'udp port 546 or udp port 547' & echo $! > /tmp/tc28_wan.pid
 ```
 - LAN client:
 ```bash
 export LAN_IF=<lan_client_interface>
-sudo tcpdump -i <lan_client_interface> -U -s0 -w /tmp/tc26_lan_ra.pcap 'icmp6 and ip6[40]==134' & echo $! > /tmp/tc26_lan.pid
+sudo tcpdump -i <lan_client_interface> -U -s0 -w /tmp/tc28_lan_ra.pcap 'icmp6 and ip6[40]==134' & echo $! > /tmp/tc28_lan.pid
 ```
 
 **Step 2: Remove the PD pool (Simulator)**
 ```bash
 export DIB_CONF=$(ls /etc/dibbler/server.conf /var/lib/dibbler/server.conf 2>/dev/null | head -n 1)
-sudo cp $DIB_CONF $DIB_CONF.tc26.bak
+sudo cp $DIB_CONF $DIB_CONF.tc28.bak
 sudo sed -i -E '/pd-class/,/^[[:space:]]*\}/ s/^/#/' $DIB_CONF
 sudo grep -n -i -E 'pd-class|pd-pool|pd-length|\}' $DIB_CONF
 sudo systemctl restart dibbler-server; sleep 2; sudo systemctl is-active dibbler-server
@@ -2691,26 +3091,26 @@ ip -6 addr show dev <dut_lan_interface> scope global
 ```bash
 rdisc6 -1 <lan_client_interface> | grep -E 'Prefix|Pref. time|Router lifetime'
 sleep $SLAAC_WAIT_SEC
-ip -6 -o addr show dev <lan_client_interface> scope global | tee /tmp/tc26_addr.txt
-sudo kill -INT $(cat /tmp/tc26_lan.pid)
+ip -6 -o addr show dev <lan_client_interface> scope global | tee /tmp/tc28_addr.txt
+sudo kill -INT $(cat /tmp/tc28_lan.pid)
 ```
 
 **Step 5: Verify no IA_PD and no global PIO**
 - Simulator:
 ```bash
-sudo kill -INT $(cat /tmp/tc26_wan.pid)
-tshark -r /tmp/tc26_wan.pcap -Y 'dhcpv6.msgtype==7 && dhcpv6.option.type==26' -c 1 | wc -l
-tshark -r /tmp/tc26_wan.pcap -Y 'dhcpv6' -T fields -e dhcpv6.msgtype -e dhcpv6.status_code
+sudo kill -INT $(cat /tmp/tc28_wan.pid)
+tshark -r /tmp/tc28_wan.pcap -Y 'dhcpv6.msgtype==7 && dhcpv6.option.type==26' -c 1 | wc -l
+tshark -r /tmp/tc28_wan.pcap -Y 'dhcpv6' -T fields -e dhcpv6.msgtype -e dhcpv6.status_code
 ```
 - LAN client:
 ```bash
-tshark -r /tmp/tc26_lan_ra.pcap -Y 'icmpv6.type==134 && icmpv6.nd.opt.type==3' -T fields -e icmpv6.nd.opt.prefix_info.prefix -e icmpv6.nd.opt.prefix_info.prefix_length -e icmpv6.nd.opt.prefix_info.preferred_lifetime
-python3 -c 'import re,ipaddress; t=open("/tmp/tc26_addr.txt").read(); a=[x for x in re.findall(r"inet6\s+([0-9a-f:]+)/",t,re.I) if ipaddress.IPv6Address(x) in ipaddress.IPv6Network("2000::/3")]; print("GUA="+(",".join(a) if a else "NONE"))'
+tshark -r /tmp/tc28_lan_ra.pcap -Y 'icmpv6.type==134 && icmpv6.nd.opt.type==3' -T fields -e icmpv6.nd.opt.prefix_info.prefix -e icmpv6.nd.opt.prefix_info.prefix_length -e icmpv6.nd.opt.prefix_info.preferred_lifetime
+python3 -c 'import re,ipaddress; t=open("/tmp/tc28_addr.txt").read(); a=[x for x in re.findall(r"inet6\s+([0-9a-f:]+)/",t,re.I) if ipaddress.IPv6Address(x) in ipaddress.IPv6Network("2000::/3")]; print("GUA="+(",".join(a) if a else "NONE"))'
 ```
 
 **Step 6: Restore (Simulator, then DUT)**
 ```bash
-sudo cp $DIB_CONF.tc26.bak $DIB_CONF && sudo systemctl restart dibbler-server
+sudo cp $DIB_CONF.tc28.bak $DIB_CONF && sudo systemctl restart dibbler-server
 ```
 ```bash
 dmcli eRT setv Device.DHCPv6.Client.1.Enable bool false; sleep 3
@@ -2729,7 +3129,7 @@ dmcli eRT getv Device.X_RDK_WanManager.Interface.<i>.VirtualInterface.<j>.IP.IPv
 
 ###### Post Condition
 
-1. The Dibbler configuration is restored from its `.tc26.bak` backup and `dibbler-server` is `active`.
+1. The Dibbler configuration is restored from its `.tc28.bak` backup and `dibbler-server` is `active`.
 2. The DUT re-acquires the baseline prefix `2601:9c0:d00:1170::/60`.
 3. The captures are stopped.
 
@@ -2737,10 +3137,10 @@ dmcli eRT getv Device.X_RDK_WanManager.Interface.<i>.VirtualInterface.<j>.IP.IPv
 </details>
 
 <details style="margin-left: 1.5em;">
-<summary><b>DHCPV6-TC-27: PD acquisition and LAN /64 derivation for a /56 prefix</b></summary>
+<summary><b>DHCPV6-TC-29: PD acquisition and LAN /64 derivation for a /56 prefix</b></summary>
 
 
-##### Test Case ID: DHCPV6-TC-27
+##### Test Case ID: DHCPV6-TC-29
 ##### Test Case : PD acquisition and LAN /64 derivation for a /56 prefix
 
 ###### Objective
@@ -2758,18 +3158,18 @@ Validate that the DUT accepts a /56 delegation, derives a LAN /64 inside it, adv
 **Step 1: Start captures**
 - Simulator:
 ```bash
-sudo tcpdump -i <simulator_wan_interface> -U -s0 -w /tmp/tc27_wan.pcap 'udp port 546 or udp port 547' & echo $! > /tmp/tc27_wan.pid
+sudo tcpdump -i <simulator_wan_interface> -U -s0 -w /tmp/tc29_wan.pcap 'udp port 546 or udp port 547' & echo $! > /tmp/tc29_wan.pid
 ```
 - LAN client:
 ```bash
 export LAN_IF=<lan_client_interface>
-sudo tcpdump -i <lan_client_interface> -U -s0 -w /tmp/tc27_lan_ra.pcap 'icmp6 and ip6[40]==134' & echo $! > /tmp/tc27_lan.pid
+sudo tcpdump -i <lan_client_interface> -U -s0 -w /tmp/tc29_lan_ra.pcap 'icmp6 and ip6[40]==134' & echo $! > /tmp/tc29_lan.pid
 ```
 
 **Step 2: Configure a /56 pool and restart server (Simulator)**
 ```bash
 export DIB_CONF=$(ls /etc/dibbler/server.conf /var/lib/dibbler/server.conf 2>/dev/null | head -n 1)
-sudo cp $DIB_CONF $DIB_CONF.tc27.bak
+sudo cp $DIB_CONF $DIB_CONF.tc29.bak
 sudo sed -i -E 's/pd-pool[[:space:]]+[0-9a-f:]+::\/[0-9]+/pd-pool 2601:9c0:d00:1100::\/56/; s/pd-length[[:space:]]+[0-9]+/pd-length 56/' $DIB_CONF
 sudo grep -n -i -E 'pd-pool|pd-length' $DIB_CONF
 sudo systemctl restart dibbler-server; sleep 2; sudo systemctl is-active dibbler-server
@@ -2789,19 +3189,19 @@ ip -6 addr show dev <dut_lan_interface> scope global
 rdisc6 -1 <lan_client_interface> | grep -E 'Prefix|Autonomous|Valid time|Pref. time'
 timeout $SLAAC_WAIT_SEC sh -c 'until ip -6 addr show dev <lan_client_interface> scope global | grep -q "2601:9c0:d00:11"; do sleep 1; done'; echo "exit=$?"
 ip -6 -o addr show dev <lan_client_interface> scope global
-sudo kill -INT $(cat /tmp/tc27_lan.pid)
+sudo kill -INT $(cat /tmp/tc29_lan.pid)
 ```
 
 **Step 5: Verify delegated length and derived /64**
 ```bash
-sudo kill -INT $(cat /tmp/tc27_wan.pid)
-tshark -r /tmp/tc27_wan.pcap -Y 'dhcpv6.msgtype==7 && dhcpv6.option.type==26' -T fields -e dhcpv6.iaprefix.pref_addr -e dhcpv6.iaprefix.pref_len | tail -n 1
-tshark -r /tmp/tc27_lan_ra.pcap -Y 'icmpv6.type==134 && icmpv6.nd.opt.type==3' -T fields -e icmpv6.nd.opt.prefix_info.prefix -e icmpv6.nd.opt.prefix_info.prefix_length -e icmpv6.nd.opt.prefix_info.flag.a | tail -n 1
+sudo kill -INT $(cat /tmp/tc29_wan.pid)
+tshark -r /tmp/tc29_wan.pcap -Y 'dhcpv6.msgtype==7 && dhcpv6.option.type==26' -T fields -e dhcpv6.iaprefix.pref_addr -e dhcpv6.iaprefix.pref_len | tail -n 1
+tshark -r /tmp/tc29_lan_ra.pcap -Y 'icmpv6.type==134 && icmpv6.nd.opt.type==3' -T fields -e icmpv6.nd.opt.prefix_info.prefix -e icmpv6.nd.opt.prefix_info.prefix_length -e icmpv6.nd.opt.prefix_info.flag.a | tail -n 1
 ```
 
 **Step 6: Restore (Simulator, then DUT)**
 ```bash
-sudo cp $DIB_CONF.tc27.bak $DIB_CONF && sudo systemctl restart dibbler-server
+sudo cp $DIB_CONF.tc29.bak $DIB_CONF && sudo systemctl restart dibbler-server
 ```
 ```bash
 dmcli eRT setv Device.DHCPv6.Client.1.Enable bool false; sleep 3
@@ -2819,7 +3219,7 @@ dmcli eRT getv Device.X_RDK_WanManager.Interface.<i>.VirtualInterface.<j>.IP.IPv
 
 ###### Post Condition
 
-1. The Dibbler configuration is restored from its `.tc27.bak` backup and `dibbler-server` is `active`.
+1. The Dibbler configuration is restored from its `.tc29.bak` backup and `dibbler-server` is `active`.
 2. The DUT re-acquires the baseline prefix `2601:9c0:d00:1170::/60`.
 3. The captures are stopped.
 
@@ -2827,10 +3227,10 @@ dmcli eRT getv Device.X_RDK_WanManager.Interface.<i>.VirtualInterface.<j>.IP.IPv
 </details>
 
 <details style="margin-left: 1.5em;">
-<summary><b>DHCPV6-TC-28: Unique LAN and WLAN /64 prefixes </b></summary>
+<summary><b>DHCPV6-TC-30: Unique LAN and WLAN /64 prefixes </b></summary>
 
 
-##### Test Case ID: DHCPV6-TC-28
+##### Test Case ID: DHCPV6-TC-30
 ##### Test Case : Unique LAN and WLAN /64 prefixes (review required)
 
 ###### Objective
@@ -2849,42 +3249,42 @@ Validate that the wired LAN and the WLAN each receive a distinct autonomous /64 
 ```bash
 export LAN_IF=<lan_client_interface>
 sudo sysctl -w net.ipv6.conf.$LAN_IF.accept_ra=2
-sudo tcpdump -i $LAN_IF -U -s0 -w /tmp/tc28_wired_ra.pcap 'icmp6 and ip6[40]==134' & echo $! > /tmp/tc28_wired.pid
+sudo tcpdump -i $LAN_IF -U -s0 -w /tmp/tc30_wired_ra.pcap 'icmp6 and ip6[40]==134' & echo $! > /tmp/tc30_wired.pid
 ```
 
 **Step 2: Solicit RA and record the address (LAN client)**
 ```bash
 sleep 2; rdisc6 -1 $LAN_IF; sleep $SLAAC_WAIT_SEC
-ip -6 addr show dev $LAN_IF scope global | tee /tmp/tc28_wired_addr.txt
+ip -6 addr show dev $LAN_IF scope global | tee /tmp/tc30_wired_addr.txt
 ```
 
 **Step 3: Stop wired capture (LAN client)**
 ```bash
-sudo kill -INT $(cat /tmp/tc28_wired.pid)
+sudo kill -INT $(cat /tmp/tc30_wired.pid)
 ```
 
 **Step 4: Prepare WiFi client and start RA capture (WiFi client)**
 ```bash
 export WIFI_IF=<wifi_client_interface>
 sudo sysctl -w net.ipv6.conf.$WIFI_IF.accept_ra=2
-sudo tcpdump -i $WIFI_IF -U -s0 -w /tmp/tc28_wifi_ra.pcap 'icmp6 and ip6[40]==134' & echo $! > /tmp/tc28_wifi.pid
+sudo tcpdump -i $WIFI_IF -U -s0 -w /tmp/tc30_wifi_ra.pcap 'icmp6 and ip6[40]==134' & echo $! > /tmp/tc30_wifi.pid
 ```
 
 **Step 5: Solicit RA and record the address (WiFi client)**
 ```bash
 sleep 2; rdisc6 -1 $WIFI_IF; sleep $SLAAC_WAIT_SEC
-ip -6 addr show dev $WIFI_IF scope global | tee /tmp/tc28_wifi_addr.txt
+ip -6 addr show dev $WIFI_IF scope global | tee /tmp/tc30_wifi_addr.txt
 ```
 
 **Step 6: Stop WiFi capture (WiFi client)**
 ```bash
-sudo kill -INT $(cat /tmp/tc28_wifi.pid)
+sudo kill -INT $(cat /tmp/tc30_wifi.pid)
 ```
 
 **Step 7: Extract the PIO prefixes (analysis host)**
 ```bash
 for link in wired wifi; do
-  tshark -r /tmp/tc28_${link}_ra.pcap -Y 'icmpv6.type==134 && icmpv6.nd.opt.type==3' -T fields -e icmpv6.nd.opt.prefix_info.prefix -e icmpv6.nd.opt.prefix_info.prefix_length -e icmpv6.nd.opt.prefix_info.flag.a | head -n 1 | tee /tmp/tc28_${link}_pio.txt
+  tshark -r /tmp/tc30_${link}_ra.pcap -Y 'icmpv6.type==134 && icmpv6.nd.opt.type==3' -T fields -e icmpv6.nd.opt.prefix_info.prefix -e icmpv6.nd.opt.prefix_info.prefix_length -e icmpv6.nd.opt.prefix_info.flag.a | head -n 1 | tee /tmp/tc30_${link}_pio.txt
 done
 ```
 
@@ -2894,10 +3294,10 @@ python3 -c 'import ipaddress,re
 pd=ipaddress.IPv6Network(open("/tmp/tc01_pd_ref.txt").read().split()[0],strict=False)
 nets={}
 for l in ("wired","wifi"):
-    p,plen,a=open("/tmp/tc28_"+l+"_pio.txt").read().split()
+    p,plen,a=open("/tmp/tc30_"+l+"_pio.txt").read().split()
     n=ipaddress.IPv6Network(p+"/"+plen,strict=False)
     assert plen=="64" and a=="1" and n.subnet_of(pd),(l,n)
-    addrs=re.findall(r"inet6\s+([0-9a-f:]+)/",open("/tmp/tc28_"+l+"_addr.txt").read(),re.I)
+    addrs=re.findall(r"inet6\s+([0-9a-f:]+)/",open("/tmp/tc30_"+l+"_addr.txt").read(),re.I)
     assert any(ipaddress.IPv6Address(x) in n for x in addrs),(l,addrs)
     nets[l]=n
 assert nets["wired"]!=nets["wifi"],nets
@@ -2920,10 +3320,10 @@ print("PASS")'
 </details>
 
 <details style="margin-left: 1.5em;">
-<summary><b>DHCPV6-TC-29: DHCPv6 prefix request disabled</b></summary>
+<summary><b>DHCPV6-TC-31: DHCPv6 prefix request disabled</b></summary>
 
 
-##### Test Case ID: DHCPV6-TC-29
+##### Test Case ID: DHCPV6-TC-31
 ##### Test Case : DHCPv6 prefix request disabled
 
 ###### Objective
@@ -2943,7 +3343,7 @@ Validate that with `RequestPrefixes` set to false the DUT's DHCPv6 client messag
 dmcli eRT getv Device.DHCPv6.Client.1.RequestPrefixes
 sysevent get ipv6_prefix; ip -6 route show
 dmcli eRT getv Device.X_RDK_WanManager.Interface.<i>.VirtualInterface.<j>.IP.IPv6Prefix
-tcpdump -i $(sysevent get current_wan_ifname) -U -s0 -w /tmp/tc29_dut.pcap 'udp port 546 or udp port 547' & echo $! > /tmp/tc29_dut.pid
+tcpdump -i $(sysevent get current_wan_ifname) -U -s0 -w /tmp/tc31_dut.pcap 'udp port 546 or udp port 547' & echo $! > /tmp/tc31_dut.pid
 ```
 
 **Step 2: Disable prefix request and restart the client (DUT)**
@@ -2952,14 +3352,14 @@ dmcli eRT setv Device.DHCPv6.Client.1.RequestPrefixes bool false
 dmcli eRT getv Device.DHCPv6.Client.1.RequestPrefixes
 dmcli eRT setv Device.DHCPv6.Client.1.Enable bool false; sleep 3
 dmcli eRT setv Device.DHCPv6.Client.1.Enable bool true; sleep 20
-kill -INT $(cat /tmp/tc29_dut.pid)
+kill -INT $(cat /tmp/tc31_dut.pid)
 ```
 
 **Step 3: Inspect client messages (DUT)**
 ```bash
-tcpdump -nn -tttt -vvv -r /tmp/tc29_dut.pcap 'udp src port 546 and udp dst port 547' | tee /tmp/tc29_client_msgs.txt
-printf "Client DHCPv6 messages: "; grep -c 'dhcp6 ' /tmp/tc29_client_msgs.txt
-printf "IA_PD occurrences: "; grep -c 'IA_PD' /tmp/tc29_client_msgs.txt
+tcpdump -nn -tttt -vvv -r /tmp/tc31_dut.pcap 'udp src port 546 and udp dst port 547' | tee /tmp/tc31_client_msgs.txt
+printf "Client DHCPv6 messages: "; grep -c 'dhcp6 ' /tmp/tc31_client_msgs.txt
+printf "IA_PD occurrences: "; grep -c 'IA_PD' /tmp/tc31_client_msgs.txt
 ```
 > If no client message is decoded, the result is inconclusive, not a pass.
 
@@ -2997,10 +3397,10 @@ dmcli eRT getv Device.X_RDK_WanManager.Interface.<i>.VirtualInterface.<j>.IP.IPv
 </details>
 
 <details style="margin-left: 1.5em;">
-<summary><b>DHCPV6-TC-30: SLAAC-only RA profile (A=1, M=0, O=0) (blocked: RA flags not configurable on DUT)</b></summary>
+<summary><b>DHCPV6-TC-32: SLAAC-only RA profile (A=1, M=0, O=0) (blocked: RA flags not configurable on DUT)</b></summary>
 
 
-##### Test Case ID: DHCPV6-TC-30
+##### Test Case ID: DHCPV6-TC-32
 ##### Test Case : SLAAC-only RA profile (A=1, M=0, O=0) (blocked: RA flags not configurable on DUT)
 
 ###### Objective
@@ -3033,25 +3433,25 @@ dmcli eRT setv Device.RouterAdvertisement.InterfaceSetting.1.AdvOtherConfigFlag 
 export LAN_IF=<lan_client_interface>
 sudo sysctl -w net.ipv6.conf.$LAN_IF.accept_ra=2
 sudo sysctl -w net.ipv6.conf.$LAN_IF.autoconf=1
-sudo tcpdump -i $LAN_IF -U -s0 -w /tmp/tc30.pcap 'icmp6 or udp port 546 or udp port 547' & echo $! > /tmp/tc30.pid
+sudo tcpdump -i $LAN_IF -U -s0 -w /tmp/tc32.pcap 'icmp6 or udp port 546 or udp port 547' & echo $! > /tmp/tc32.pid
 ```
 
 **Step 4: Solicit RA and record address and route (LAN client)**
 ```bash
 sleep 2; rdisc6 -1 $LAN_IF; sleep $SLAAC_WAIT_SEC
-ip -6 addr show dev $LAN_IF | tee /tmp/tc30_addr.txt
-ip -6 route show default dev $LAN_IF | tee /tmp/tc30_route.txt
+ip -6 addr show dev $LAN_IF | tee /tmp/tc32_addr.txt
+ip -6 route show default dev $LAN_IF | tee /tmp/tc32_route.txt
 ```
 
 **Step 5: Stop capture (LAN client)**
 ```bash
-sudo kill -INT $(cat /tmp/tc30.pid)
+sudo kill -INT $(cat /tmp/tc32.pid)
 ```
 
 **Step 6: Verify RA flags and absence of DHCPv6**
 ```bash
-tshark -r /tmp/tc30.pcap -Y 'icmpv6.type==134' -T fields -e ipv6.src -e icmpv6.nd.ra.flag.m -e icmpv6.nd.ra.flag.o -e icmpv6.nd.ra.router_lifetime -e icmpv6.nd.opt.prefix_info.flag.a | head -n 1
-tshark -r /tmp/tc30.pcap -Y 'dhcpv6' -T fields -e frame.number | wc -l
+tshark -r /tmp/tc32.pcap -Y 'icmpv6.type==134' -T fields -e ipv6.src -e icmpv6.nd.ra.flag.m -e icmpv6.nd.ra.flag.o -e icmpv6.nd.ra.router_lifetime -e icmpv6.nd.opt.prefix_info.flag.a | head -n 1
+tshark -r /tmp/tc32.pcap -Y 'dhcpv6' -T fields -e frame.number | wc -l
 ```
 
 **Step 7: Restore RA profile (DUT)**
@@ -3076,10 +3476,10 @@ dmcli eRT setv Device.RouterAdvertisement.InterfaceSetting.1.AdvOtherConfigFlag 
 </details>
 
 <details style="margin-left: 1.5em;">
-<summary><b>DHCPV6-TC-31: Deprecated prefix (preferred lifetime 0) handling (blocked: RA lifetimes not configurable on DUT)</b></summary>
+<summary><b>DHCPV6-TC-33: Deprecated prefix (preferred lifetime 0) handling (blocked: RA lifetimes not configurable on DUT)</b></summary>
 
 
-##### Test Case ID: DHCPV6-TC-31
+##### Test Case ID: DHCPV6-TC-33
 ##### Test Case : Deprecated prefix (preferred lifetime 0) handling (blocked: RA lifetimes not configurable on DUT)
 
 ###### Objective
@@ -3100,7 +3500,7 @@ export LAN_IF=<lan_client_interface>
 sudo sysctl -w net.ipv6.conf.<lan_client_interface>.accept_ra=2
 sudo sysctl -w net.ipv6.conf.<lan_client_interface>.autoconf=1
 rdisc6 -1 <lan_client_interface>; sleep 10
-ip -6 addr show dev <lan_client_interface> scope global | tee /tmp/tc31_addr_before.txt
+ip -6 addr show dev <lan_client_interface> scope global | tee /tmp/tc33_addr_before.txt
 ```
 
 **Step 2: Apply the preferred-lifetime-0 profile (DUT)**
@@ -3108,16 +3508,16 @@ ip -6 addr show dev <lan_client_interface> scope global | tee /tmp/tc31_addr_bef
 
 **Step 3: Capture the updated RA (LAN client)**
 ```bash
-sudo tcpdump -i <lan_client_interface> -U -s0 -w /tmp/tc31.pcap 'icmp6 and ip6[40]==134' & echo $! > /tmp/tc31.pid
+sudo tcpdump -i <lan_client_interface> -U -s0 -w /tmp/tc33.pcap 'icmp6 and ip6[40]==134' & echo $! > /tmp/tc33.pid
 sleep 2; rdisc6 -1 <lan_client_interface>; sleep 10
-ip -6 addr show dev <lan_client_interface> scope global | tee /tmp/tc31_addr_after.txt
-sudo kill -INT $(cat /tmp/tc31.pid)
+ip -6 addr show dev <lan_client_interface> scope global | tee /tmp/tc33_addr_after.txt
+sudo kill -INT $(cat /tmp/tc33.pid)
 ```
 
 **Step 4: Verify lifetimes and address state**
 ```bash
-tshark -r /tmp/tc31.pcap -Y 'icmpv6.type==134 && icmpv6.nd.opt.type==3' -T fields -e icmpv6.nd.opt.prefix_info.prefix -e icmpv6.nd.opt.prefix_info.flag.a -e icmpv6.nd.opt.prefix_info.preferred_lifetime -e icmpv6.nd.opt.prefix_info.valid_lifetime | tail -n 1
-grep -E 'inet6|deprecated|preferred_lft|valid_lft' /tmp/tc31_addr_after.txt
+tshark -r /tmp/tc33.pcap -Y 'icmpv6.type==134 && icmpv6.nd.opt.type==3' -T fields -e icmpv6.nd.opt.prefix_info.prefix -e icmpv6.nd.opt.prefix_info.flag.a -e icmpv6.nd.opt.prefix_info.preferred_lifetime -e icmpv6.nd.opt.prefix_info.valid_lifetime | tail -n 1
+grep -E 'inet6|deprecated|preferred_lft|valid_lft' /tmp/tc33_addr_after.txt
 ```
 
 **Step 5: Restore (DUT, then LAN client)**
@@ -3145,10 +3545,10 @@ ip -6 addr show dev <lan_client_interface> scope global
 </details>
 
 <details style="margin-left: 1.5em;">
-<summary><b>DHCPV6-TC-32: WiFi client renumbering after PD pool change</b></summary>
+<summary><b>DHCPV6-TC-34: WiFi client renumbering after PD pool change</b></summary>
 
 
-##### Test Case ID: DHCPV6-TC-32
+##### Test Case ID: DHCPV6-TC-34
 ##### Test Case : WiFi client renumbering after PD pool change
 
 ###### Objective
@@ -3172,18 +3572,18 @@ dmcli eRT getv Device.X_RDK_WanManager.Interface.<i>.VirtualInterface.<j>.IP.IPv
 - WiFi client:
 ```bash
 export WIFI_IF=<wifi_client_interface>
-ip -6 addr show dev <wifi_client_interface> scope global | tee /tmp/tc32_addr_before.txt
-sudo tcpdump -i <wifi_client_interface> -U -s0 -w /tmp/tc32_wifi_ra.pcap 'icmp6 and ip6[40]==134' & echo $! > /tmp/tc32_wifi.pid
+ip -6 addr show dev <wifi_client_interface> scope global | tee /tmp/tc34_addr_before.txt
+sudo tcpdump -i <wifi_client_interface> -U -s0 -w /tmp/tc34_wifi_ra.pcap 'icmp6 and ip6[40]==134' & echo $! > /tmp/tc34_wifi.pid
 ```
 - Simulator:
 ```bash
-sudo tcpdump -i <simulator_wan_interface> -U -s0 -w /tmp/tc32_wan.pcap 'udp port 546 or udp port 547' & echo $! > /tmp/tc32_wan.pid
+sudo tcpdump -i <simulator_wan_interface> -U -s0 -w /tmp/tc34_wan.pcap 'udp port 546 or udp port 547' & echo $! > /tmp/tc34_wan.pid
 ```
 
 **Step 2: Change the pool and restart server (Simulator)**
 ```bash
 export DIB_CONF=$(ls /etc/dibbler/server.conf /var/lib/dibbler/server.conf 2>/dev/null | head -n 1)
-sudo cp $DIB_CONF $DIB_CONF.tc32.bak
+sudo cp $DIB_CONF $DIB_CONF.tc34.bak
 sudo sed -i -E 's/pd-pool[[:space:]]+2601:9c0:d00:1170::/pd-pool 2601:9c0:d00:1180::/' $DIB_CONF
 sudo grep -n -i 'pd-pool' $DIB_CONF
 sudo systemctl restart dibbler-server; sleep 2; sudo systemctl is-active dibbler-server
@@ -3199,17 +3599,17 @@ dmcli eRT getv Device.X_RDK_WanManager.Interface.<i>.VirtualInterface.<j>.IP.IPv
 
 **Step 4: Verify WiFi client renumbering (WiFi client)**
 ```bash
-timeout $T_RA_UPDATE sh -c 'until tshark -r /tmp/tc32_wifi_ra.pcap -Y "icmpv6.type==134 && icmpv6.nd.opt.prefix_info.prefix==2601:9c0:d00:1180::" -c 1 | grep -q .; do sleep 2; done'; echo "exit=$?"
-sudo kill -INT $(cat /tmp/tc32_wifi.pid)
-tshark -r /tmp/tc32_wifi_ra.pcap -Y 'icmpv6.type==134 && icmpv6.nd.opt.type==3' -T fields -e frame.time_relative -e icmpv6.nd.opt.prefix_info.prefix -e icmpv6.nd.opt.prefix_info.prefix_length -e icmpv6.nd.opt.prefix_info.flag.a -e icmpv6.nd.opt.prefix_info.preferred_lifetime
+timeout $T_RA_UPDATE sh -c 'until tshark -r /tmp/tc34_wifi_ra.pcap -Y "icmpv6.type==134 && icmpv6.nd.opt.prefix_info.prefix==2601:9c0:d00:1180::" -c 1 | grep -q .; do sleep 2; done'; echo "exit=$?"
+sudo kill -INT $(cat /tmp/tc34_wifi.pid)
+tshark -r /tmp/tc34_wifi_ra.pcap -Y 'icmpv6.type==134 && icmpv6.nd.opt.type==3' -T fields -e frame.time_relative -e icmpv6.nd.opt.prefix_info.prefix -e icmpv6.nd.opt.prefix_info.prefix_length -e icmpv6.nd.opt.prefix_info.flag.a -e icmpv6.nd.opt.prefix_info.preferred_lifetime
 ip -6 addr show dev <wifi_client_interface> scope global
 ping -6 -c 3 -I <wifi_client_interface> $WAN_IPV6_TARGET
 ```
 
 **Step 5: Stop WAN capture and restore (Simulator, then DUT)**
 ```bash
-sudo kill -INT $(cat /tmp/tc32_wan.pid)
-sudo cp $DIB_CONF.tc32.bak $DIB_CONF && sudo systemctl restart dibbler-server
+sudo kill -INT $(cat /tmp/tc34_wan.pid)
+sudo cp $DIB_CONF.tc34.bak $DIB_CONF && sudo systemctl restart dibbler-server
 ```
 ```bash
 dmcli eRT setv Device.DHCPv6.Client.1.Enable bool false; sleep 3
@@ -3227,7 +3627,7 @@ dmcli eRT getv Device.X_RDK_WanManager.Interface.<i>.VirtualInterface.<j>.IP.IPv
 
 ###### Post Condition
 
-1. The Dibbler configuration is restored from its `.tc32.bak` backup and `dibbler-server` is `active`.
+1. The Dibbler configuration is restored from its `.tc34.bak` backup and `dibbler-server` is `active`.
 2. The DUT re-acquires the baseline prefix `2601:9c0:d00:1170::/60` and the WiFi client is back on its baseline /64.
 3. The captures are stopped.
 
@@ -3235,10 +3635,10 @@ dmcli eRT getv Device.X_RDK_WanManager.Interface.<i>.VirtualInterface.<j>.IP.IPv
 </details>
 
 <details style="margin-left: 1.5em;">
-<summary><b>DHCPV6-TC-33: Stale prefix withdrawn on WAN link down</b></summary>
+<summary><b>DHCPV6-TC-35: Stale prefix withdrawn on WAN link down</b></summary>
 
 
-##### Test Case ID: DHCPV6-TC-33
+##### Test Case ID: DHCPV6-TC-35
 ##### Test Case : Stale prefix withdrawn on WAN link down
 
 ###### Objective
@@ -3256,11 +3656,11 @@ Validate that after the WAN link goes down, the previously advertised delegated 
 **Step 1: Start captures**
 - LAN client:
 ```bash
-sudo tcpdump -i <lan_client_interface> -U -s0 -w /tmp/tc33_lan_ra.pcap 'icmp6 and ip6[40]==134' & echo $! > /tmp/tc33_lan.pid
+sudo tcpdump -i <lan_client_interface> -U -s0 -w /tmp/tc35_lan_ra.pcap 'icmp6 and ip6[40]==134' & echo $! > /tmp/tc35_lan.pid
 ```
 - WiFi client:
 ```bash
-sudo tcpdump -i <wifi_client_interface> -U -s0 -w /tmp/tc33_wifi_ra.pcap 'icmp6 and ip6[40]==134' & echo $! > /tmp/tc33_wifi.pid
+sudo tcpdump -i <wifi_client_interface> -U -s0 -w /tmp/tc35_wifi_ra.pcap 'icmp6 and ip6[40]==134' & echo $! > /tmp/tc35_wifi.pid
 ```
 - Confirm baseline on both clients:
 ```bash
@@ -3295,9 +3695,9 @@ ping -6 -c 3 -I <wifi_client_interface> $WAN_IPV6_TARGET; echo "exit=$?"
 
 **Step 4: Stop captures and analyze**
 ```bash
-sudo kill -INT $(cat /tmp/tc33_lan.pid)
-sudo kill -INT $(cat /tmp/tc33_wifi.pid)
-for f in /tmp/tc33_lan_ra.pcap /tmp/tc33_wifi_ra.pcap; do
+sudo kill -INT $(cat /tmp/tc35_lan.pid)
+sudo kill -INT $(cat /tmp/tc35_wifi.pid)
+for f in /tmp/tc35_lan_ra.pcap /tmp/tc35_wifi_ra.pcap; do
   tshark -r $f -Y 'icmpv6.type==134 && icmpv6.nd.opt.type==3' -T fields -e frame.time_relative -e icmpv6.nd.opt.prefix_info.prefix -e icmpv6.nd.opt.prefix_info.preferred_lifetime -e icmpv6.nd.opt.prefix_info.valid_lifetime
 done
 ```
@@ -3331,10 +3731,10 @@ dmcli eRT getv Device.X_RDK_WanManager.Interface.<i>.VirtualInterface.<j>.IP.IPv
 </details>
 
 <details style="margin-left: 1.5em;">
-<summary><b>DHCPV6-TC-34: Cold boot time to PD, RA and IPv6 connectivity</b></summary>
+<summary><b>DHCPV6-TC-36: Cold boot time to PD, RA and IPv6 connectivity</b></summary>
 
 
-##### Test Case ID: DHCPV6-TC-34
+##### Test Case ID: DHCPV6-TC-36
 ##### Test Case : Cold boot time to PD, RA and IPv6 connectivity
 
 ###### Objective
@@ -3353,8 +3753,8 @@ Validate that after a power cycle the DUT acquires PD, sends the first correct R
 **Step 1: Start LAN capture and a continuous probe (LAN client)**
 ```bash
 export LAN_IF=<lan_client_interface>
-sudo tcpdump -i <lan_client_interface> -U -s0 -w /tmp/tc34_lan.pcap 'icmp6' & echo $! > /tmp/tc34_lan.pid
-date +%s.%N | tee /tmp/tc34_t_start.txt
+sudo tcpdump -i <lan_client_interface> -U -s0 -w /tmp/tc36_lan.pcap 'icmp6' & echo $! > /tmp/tc36_lan.pid
+date +%s.%N | tee /tmp/tc36_t_start.txt
 ```
 
 **Step 2: Power-cycle the DUT**
@@ -3376,20 +3776,20 @@ dmcli eRT getv Device.X_RDK_WanManager.Interface.<i>.VirtualInterface.<j>.IP.IPv
 
 **Step 5: Record first RA and SLAAC time (LAN client)**
 ```bash
-until tshark -r /tmp/tc34_lan.pcap -Y 'icmpv6.type==134 && icmpv6.nd.opt.prefix_info.prefix==2601:9c0:d00:1170::' -c 1 2>/dev/null | grep -q .; do sleep 1; done; date +%s.%N | tee /tmp/tc34_t_ra.txt
-until ip -6 addr show dev <lan_client_interface> scope global | grep -q '2601:9c0:d00:1170:'; do sleep 1; done; date +%s.%N | tee /tmp/tc34_t_slaac.txt
+until tshark -r /tmp/tc36_lan.pcap -Y 'icmpv6.type==134 && icmpv6.nd.opt.prefix_info.prefix==2601:9c0:d00:1170::' -c 1 2>/dev/null | grep -q .; do sleep 1; done; date +%s.%N | tee /tmp/tc36_t_ra.txt
+until ip -6 addr show dev <lan_client_interface> scope global | grep -q '2601:9c0:d00:1170:'; do sleep 1; done; date +%s.%N | tee /tmp/tc36_t_slaac.txt
 ```
 - Record the DUT uptime at each moment (`cat /proc/uptime` on the DUT) as `T_RA_UPTIME` and `T_SLAAC_UPTIME`.
 
 **Step 6: Record IPv6 connectivity time (LAN client)**
 ```bash
-until ping -6 -c 3 $WAN_IPV6_TARGET | grep -q ' 0% packet loss'; do sleep 2; done; date +%s.%N | tee /tmp/tc34_t_ipv6.txt
+until ping -6 -c 3 $WAN_IPV6_TARGET | grep -q ' 0% packet loss'; do sleep 2; done; date +%s.%N | tee /tmp/tc36_t_ipv6.txt
 ```
 - Record DUT uptime as `T_IPV6_UPTIME`.
 
 **Step 7: Evaluate limits and stop capture**
 ```bash
-sudo kill -INT $(cat /tmp/tc34_lan.pid)
+sudo kill -INT $(cat /tmp/tc36_lan.pid)
 python3 -c 'print("PD->RA:", <T_RA_UPTIME> - <T_PD_UPTIME>)'
 ```
 - Compare: `T_PD_UPTIME <= BOOT_PD_MAX_SECONDS`, `T_RA_UPTIME - T_PD_UPTIME <= PD_TO_RA_MAX_SECONDS`, `T_IPV6_UPTIME <= BOOT_TO_IPV6_MAX_SECONDS`.
@@ -3411,10 +3811,10 @@ python3 -c 'print("PD->RA:", <T_RA_UPTIME> - <T_PD_UPTIME>)'
 </details>
 
 <details style="margin-left: 1.5em;">
-<summary><b>DHCPV6-TC-35: DAD conflict handling on an isolated segment</b></summary>
+<summary><b>DHCPV6-TC-37: DAD conflict handling on an isolated segment</b></summary>
 
 
-##### Test Case ID: DHCPV6-TC-35
+##### Test Case ID: DHCPV6-TC-37
 ##### Test Case : DAD conflict handling on an isolated segment
 
 ###### Objective
@@ -3438,7 +3838,7 @@ sudo sysctl -w net.ipv6.conf.<lan_client_interface>.accept_ra=2
 sudo sysctl -w net.ipv6.conf.<lan_client_interface>.autoconf=1
 sudo sysctl -w net.ipv6.conf.<lan_client_interface>.addr_gen_mode=0
 sudo sysctl -w net.ipv6.conf.<lan_client_interface>.use_tempaddr=0
-sudo tcpdump -i <lan_client_interface> -U -s0 -w /tmp/tc35_dad.pcap icmp6 & echo $! > /tmp/tc35.pid
+sudo tcpdump -i <lan_client_interface> -U -s0 -w /tmp/tc37_dad.pcap icmp6 & echo $! > /tmp/tc37.pid
 rdisc6 -1 <lan_client_interface> | grep 'Prefix'
 cat /sys/class/net/<lan_client_interface>/address
 ```
@@ -3471,12 +3871,12 @@ sudo ip -6 addr del $CANDIDATE/64 dev <responder_interface>
 sudo ip -6 addr flush dev <lan_client_interface> scope global
 rdisc6 -1 <lan_client_interface>; sleep 5
 ip -6 addr show dev <lan_client_interface> scope global
-sudo kill -INT $(cat /tmp/tc35.pid)
+sudo kill -INT $(cat /tmp/tc37.pid)
 ```
 
 **Step 6: Analyze the capture**
 ```bash
-tshark -r /tmp/tc35_dad.pcap -Y 'icmpv6.type==135 || icmpv6.type==136' -T fields -e frame.time_relative -e ipv6.src -e ipv6.dst -e icmpv6.nd.ns.target_address -e icmpv6.nd.na.flag.s
+tshark -r /tmp/tc37_dad.pcap -Y 'icmpv6.type==135 || icmpv6.type==136' -T fields -e frame.time_relative -e ipv6.src -e ipv6.dst -e icmpv6.nd.ns.target_address -e icmpv6.nd.na.flag.s
 ```
 
 ###### Expected Results
